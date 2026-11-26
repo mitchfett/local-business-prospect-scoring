@@ -26,6 +26,15 @@ providers:
   gloriafood:   {category: direct_ordering, status: initial, patterns: ["gloriafood.com", "fbgcdn.com"]}
   ritual:       {category: direct_ordering, status: initial, patterns: ["ritual.co"]}
   doordash_storefront: {category: direct_ordering, status: initial, patterns: ["order.online"]}
+  # Observed as 'Order' link destinations on sample sites (2026-11-25). Platform named by its domain only.
+  cloveronline: {category: direct_ordering, status: observed, patterns: ["cloveronline.com"]}
+  tbdine:       {category: direct_ordering, status: observed, patterns: ["tbdine.com"]}
+  ueat:         {category: direct_ordering, status: observed, patterns: ["ueat.io"]}
+  bigholler:    {category: direct_ordering, status: observed, patterns: ["bigholler.com"]}
+  orderorbook:  {category: direct_ordering, status: observed, patterns: ["orderorbook.com"]}
+  gosnappy:     {category: direct_ordering, status: observed, patterns: ["gosnappy.io"]}
+  foodly:       {category: direct_ordering, status: observed, patterns: ["foodly.ca"]}
+  order_store:  {category: direct_ordering, status: observed, patterns: ["order.store"]}
 
   # Third-party delivery marketplaces
   doordash:     {category: delivery_marketplace, status: initial, patterns: ["doordash.com"]}
