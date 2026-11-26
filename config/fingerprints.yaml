@@ -47,3 +47,7 @@ providers:
   resy:         {category: reservations, status: initial, patterns: ["resy.com"]}
   tock:         {category: reservations, status: initial, patterns: ["exploretock.com"]}
   sevenrooms:   {category: reservations, status: initial, patterns: ["sevenrooms.com"]}
+  # Identified during AI-assisted review (2026-11-26)
+  brygid:       {category: direct_ordering, status: observed, evidence: "Pizza Factory site hosted on brygid.online uses the same /zgrid/ paths as Pizza 64, Uncle Fatih's, HellCrust and Chai Samosa ordering sites", patterns: ["brygid.online", "/zgrid/proc/", "/zgrid/themes/"]}
+  zomi:         {category: direct_ordering, status: observed, patterns: ["zomi.menu"]}
+  didevelop:    {category: direct_ordering, status: observed, evidence: "ordering pages load scripts from cdn.didevelop.com (platform vendor not confirmed)", patterns: ["cdn.didevelop.com"]}
