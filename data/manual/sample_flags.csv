@@ -1,0 +1,8 @@
+member_id,flag,note,recorded
+72,wrong_match,"Licence matched to a Royal Canadian Legion branch website; not the licensed restaurant",2026-11-26
+27,listed_site_is_marketplace,"Only website listed is a DoorDash store page; direct site not found yet (needs manual check)",2026-11-26
+4,listed_site_is_social,"Only website listed is an Instagram page",2026-11-26
+57,listed_site_is_social,"Only website listed is a Facebook page",2026-11-26
+9,site_url_404,"Listed page returned 404; retry brand domain",2026-11-26
+14,site_url_404,"Listed page returned 404; retry brand domain",2026-11-26
+24,site_blocks_bots,"Site returned 403 to automated requests; respected",2026-11-26

@@ -1,0 +1,5 @@
+member_id,name,basis,recorded
+48,Moj Masti Restaurant,"Brand name in the site's page title and loyalty page ('Loyalty Rewards | Moj Masti Restaurant')",2026-11-26
+51,The Grand Neptune Seafood Restaurant,"Full name in homepage text ('The Grand Neptune Seafood Restaurant invites you...'); og:site_name is truncated",2026-11-26
+59,Brave Beer (name to verify),"Site title is 'Home'; domain brave.beer",2026-11-26
+60,Osaka Sushi (Deep Cove),"Site title is a template slug; domain deepcoveosakasushi.com",2026-11-26
