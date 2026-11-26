@@ -72,15 +72,32 @@ def screen(client: PlacesClient, conn, limit: int | None, restaurant_types: set[
     return tally
 
 
+def rescreen_from_cache(conn, restaurant_types: set[str], chains: list[str]) -> dict:
+    """Re-apply screening rules to cached Place Details (e.g. after the chain list changes). No API calls."""
+    changed: dict[str, int] = {}
+    for pid, payload in conn.execute("SELECT place_id, payload_json FROM google_cache WHERE tier='screen_pro'"):
+        status, reason = decide(json.loads(payload), restaurant_types, chains)
+        cur = conn.execute("UPDATE google_places SET screen_status=?, screen_reason=? WHERE place_id=? AND "
+                           "(screen_status IS NOT ? OR screen_reason IS NOT ?)", (status, reason, pid, status, reason))
+        if cur.rowcount:
+            changed[reason or status] = changed.get(reason or status, 0) + 1
+    conn.commit()
+    return changed
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--limit", type=int)
     ap.add_argument("--random", action="store_true", help="screen a random sample instead of discovery order")
+    ap.add_argument("--from-cache", action="store_true", help="re-apply rules to cached details; no API calls")
     args = ap.parse_args()
     settings = load_yaml("discovery")
     chains = load_yaml("chains")["chains"]
     conn = connect(DB_PATH.with_name("dry_run.db") if args.dry_run else DB_PATH)  # never mix simulated data into the real DB
+    if args.from_cache:
+        print("re-screened from cache:", rescreen_from_cache(conn, set(settings["screening"]["restaurant_types"]), chains))
+        return
     client = PlacesClient(conn, fixtures_dir=FIXTURES if args.dry_run else None, settings=settings)
     try:
         tally = screen(client, conn, args.limit, set(settings["screening"]["restaurant_types"]), chains,

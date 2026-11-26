@@ -65,6 +65,18 @@ class PlacesClient:
         return self._call("POST", f"{BASE}/places:searchText", "discovery_ids", body=body,
                           summary=f"searchText q='{text_query}' page={'next' if page_token else 1}")
 
+    def find_place_ids(self, text_query: str, rect: list[float], max_results: int = 3) -> dict:
+        """Free IDs-only Text Search without a type filter (for matching a named business, e.g. from a licence)."""
+        body = {
+            "textQuery": text_query, "pageSize": max_results, "regionCode": "CA",
+            "locationBias": {"rectangle": {
+                "low": {"latitude": rect[0], "longitude": rect[1]},
+                "high": {"latitude": rect[2], "longitude": rect[3]},
+            }},
+        }
+        return self._call("POST", f"{BASE}/places:searchText", "discovery_ids", body=body,
+                          summary=f"searchText match q='{text_query[:80]}'")
+
     def get_place(self, place_id: str, tier: str) -> dict:
         if tier == "discovery_ids":
             raise ValueError("get_place needs a details tier")

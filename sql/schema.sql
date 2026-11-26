@@ -139,6 +139,25 @@ CREATE TABLE IF NOT EXISTS scores (
     PRIMARY KEY (business_id, model_version)
 );
 
+-- The working research sample: which places / licences were selected, for which lane, and why.
+-- Holds only IDs and this project's own selection parameters (no Google content).
+CREATE TABLE IF NOT EXISTS sample_members (
+    member_id      INTEGER PRIMARY KEY,
+    lane           TEXT NOT NULL CHECK (lane IN ('established', 'new_opening', 'baseline')),
+    member_type    TEXT NOT NULL CHECK (member_type IN ('single', 'group')),
+    place_id       TEXT REFERENCES google_places(place_id),
+    licence_record_id TEXT REFERENCES licence_records(record_id),
+    brand_key      TEXT,
+    group_locations_found INTEGER,
+    segment        TEXT CHECK (segment IN ('vancouver', 'metro')),
+    area           TEXT,
+    selection_reason TEXT NOT NULL,
+    match_status   TEXT,                       -- new openings: whether a Google place matched the licence address
+    business_id    INTEGER REFERENCES businesses(business_id),
+    selected_at    TEXT NOT NULL,
+    UNIQUE (lane, place_id, licence_record_id)
+);
+
 -- Every external API call (Google and others), for cost tracking and auditability.
 CREATE TABLE IF NOT EXISTS api_call_log (
     call_id        INTEGER PRIMARY KEY,

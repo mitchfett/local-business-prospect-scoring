@@ -101,7 +101,7 @@ def main() -> None:
     conn = sqlite3.connect(f"file:{DB_PATH}?mode=ro", uri=True)
     rows = candidates(conn, args.since, load_yaml("chains")["chains"])
     path = DATA_PROCESSED / "new_opening_candidates.csv"
-    cols = ["city", "display_name", "trade_name", "name", "address", "status", "issued_date", "application_date", "category",
+    cols = ["record_id", "city", "display_name", "trade_name", "name", "address", "status", "issued_date", "application_date", "category",
             "employees", "local_area", "licence_id", "rule", "source_url"]
     with open(path, "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=cols, extrasaction="ignore")
