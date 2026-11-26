@@ -1,0 +1,24 @@
+# Secrets
+.env
+*.key
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# Data that must never be published
+data/raw/
+database/*.db
+database/*.db-journal
+# Google-derived content (temporary cache only, never committed)
+**/google_cache*
+**/*places_raw*
+
+# OS / editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
