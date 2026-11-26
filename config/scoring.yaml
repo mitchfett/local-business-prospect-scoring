@@ -1,0 +1,80 @@
+# Opportunity scoring model v1. Written and committed BEFORE any scores were computed (2026-11-26).
+#
+# This is an exploratory prioritisation model, not a conversion prediction. Every sub-score is 0-1.
+# Unknown inputs score NEUTRAL (0.5): missing data is neither rewarded nor penalised. Unknowns lower
+# the separate evidence-confidence rating instead.
+
+model_version: v1
+
+weights:            # category weights (sum to 1)
+  digital_gap: 0.35
+  account_value: 0.30
+  model_fit: 0.25
+  cx_signals: 0.10
+
+neutral: 0.5
+
+digital_gap:
+  parts: {ordering_gap: 0.45, retention_gap: 0.40, mobile_performance: 0.15}
+  # Ordering setup. Hypothesis (to be validated with conversion data): restaurants whose demand already runs
+  # through delivery apps but lack a strong direct channel gain most from a direct-ordering platform.
+  # POS-native ordering (Toast, Square, Clover, TouchBistro) is scored lower than standalone ordering tools,
+  # because it is tied to the POS and is a harder switch.
+  ordering_gap:
+    marketplace_only: 1.0
+    storefront_delivery_plus_phone_pickup: 0.9
+    marketplace_and_app: 0.8
+    none_found: 0.7
+    standalone_with_marketplaces: 0.75
+    standalone: 0.6
+    pos_native_with_marketplaces: 0.55
+    pos_native: 0.4
+    not_observable: 0.5
+    unclear: 0.5
+  pos_native_platforms: [toast, square, clover, cloveronline, tbdine, lightspeed, toast_or_own_page]
+  # Retention tools (loyalty program, email capture). 'not_found' scores below 1.0 because not finding a
+  # tool on the collected pages does not prove it is absent. A visibly broken signup form is observed evidence.
+  retention_gap:
+    both_present: 0.1
+    one_present: 0.45
+    neither_found: 0.8
+    broken_email_bonus: 0.2
+  # PageSpeed mobile performance score (0-100). Low weight: a slow site is not proof of a poor ordering experience.
+  mobile_performance:
+    below_50: 0.8
+    50_to_89: 0.5
+    90_plus: 0.2
+
+account_value:
+  parts: {locations: 0.6, growth: 0.4}
+  locations: {single: 0.3, small_group: 0.7, regional_group: 1.0}
+  growth:
+    new_opening: 0.8          # recently licensed: likely choosing tools now (hypothesis)
+    expansion_evidence: 0.8   # e.g. new market, actively selling franchises
+    not_observed: 0.5
+
+model_fit:
+  parts: {takeout_orientation: 0.5, decision_structure: 0.5}
+  takeout_orientation: {takeout_heavy: 0.8, mixed_or_unknown: 0.5, dine_in_or_bar: 0.3}
+  takeout_heavy_queries: [pizza restaurant, chinese restaurant, indian restaurant, vietnamese restaurant,
+                          mexican restaurant, burger restaurant, sushi restaurant, korean restaurant, thai restaurant]
+  # Who decides on technology. Franchise systems are one head-office account; fit for a single franchise
+  # location is lower.
+  decision_structure: {independent: 1.0, corporate_group: 1.0, franchise_system: 0.5, unknown: 0.7}
+
+cx_signals:
+  # Review analysis is deferred to the deep-dive (Google review limits). All prospects score neutral here.
+  default: 0.5
+
+confidence:
+  # Share of key inputs that were actually observed: ordering setup, retention tools, PageSpeed, location count.
+  high: 0.75
+  medium: 0.5
+
+tiers:
+  # Fixed before scoring. High requires at least medium confidence.
+  high: 70
+  medium: 50
+
+gate_fail_flags: [exceeds_15_locations, international_franchise_brand, owner_customer, wrong_match,
+                  brewery_not_restaurant_focus]
