@@ -50,9 +50,11 @@ def decide(place: dict, restaurant_types: set[str], chains: list[str]) -> tuple[
     return "pass", ""
 
 
-def screen(client: PlacesClient, conn, limit: int | None, restaurant_types: set[str], chains: list[str]) -> dict:
+def screen(client: PlacesClient, conn, limit: int | None, restaurant_types: set[str], chains: list[str],
+           random_sample: bool = False) -> dict:
+    order = "RANDOM()" if random_sample else "first_seen"
     ids = [r[0] for r in conn.execute(
-        "SELECT place_id FROM google_places WHERE screen_status='unscreened' ORDER BY first_seen"
+        f"SELECT place_id FROM google_places WHERE screen_status='unscreened' ORDER BY {order}"
         + (f" LIMIT {int(limit)}" if limit else ""))]
     tally: dict[str, int] = {}
     for pid in ids:
@@ -74,13 +76,15 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--limit", type=int)
+    ap.add_argument("--random", action="store_true", help="screen a random sample instead of discovery order")
     args = ap.parse_args()
     settings = load_yaml("discovery")
     chains = load_yaml("chains")["chains"]
     conn = connect(DB_PATH.with_name("dry_run.db") if args.dry_run else DB_PATH)  # never mix simulated data into the real DB
     client = PlacesClient(conn, fixtures_dir=FIXTURES if args.dry_run else None, settings=settings)
     try:
-        tally = screen(client, conn, args.limit, set(settings["screening"]["restaurant_types"]), chains)
+        tally = screen(client, conn, args.limit, set(settings["screening"]["restaurant_types"]), chains,
+                       random_sample=args.random)
     except CallBudgetExceeded as e:
         print(f"STOPPED: {e}")
         return
