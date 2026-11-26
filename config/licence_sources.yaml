@@ -1,0 +1,163 @@
+# Municipal business licence sources.
+# Endpoints and filters originally researched for the Cogsr licence scanner (2026-11-03) and re-verified
+# against live layer metadata on 2026-11-25.
+#
+# Filters keep restaurant-type licences only (NAICS 7225 or the city's equivalent). Drinking places
+# (NAICS 7224 / Liquor Primary) are deliberately excluded.
+#
+# field_map maps the city's field names onto the project's licence_records columns.
+# key: the fields that make a stable record key when the city has no licence number.
+# dated: whether the source publishes an issue/application date (dated sources power the new-openings lane).
+# We do NOT pull phone numbers or email addresses (data minimisation).
+
+sources:
+  vancouver:
+    type: opendatasoft
+    url: https://opendata.vancouver.ca/api/explore/v2.1/catalog/datasets/business-licences/exports/json
+    where: 'businesstype in ("Restaurant","Limited Service Food Establishment")'
+    dated: true
+    segment: vancouver
+    field_map:
+      licence_id: licencenumber
+      name: businessname
+      trade_name: businesstradename
+      address: [unit, house, street]
+      postal_code: postalcode
+      status: status
+      issued_date: issueddate
+      category: businesssubtype
+      employees: numberofemployees
+      local_area: localarea
+      extra_category: businesstype
+
+  burnaby:
+    type: arcgis
+    url: https://gis.burnaby.ca/arcgis/rest/services/OpenData/OpenData1/MapServer/17
+    where: "LICENCE_TYPE_NAME LIKE 'RESTAURANT%'"
+    dated: false            # COVERS_FROM/TO are licence terms, not opening dates; new licences detected by first_seen
+    segment: metro
+    field_map:
+      licence_id: LICENCE_NUMBER
+      name: ACCOUNT_NAME
+      trade_name: TRADE_NAME
+      address: [UNIT, HOUSE, STREET]
+      status: LICENCE_STATUS
+      category: LICENCE_TYPE_NAME
+
+  new_westminster:
+    type: arcgis
+    url: https://services3.arcgis.com/A7O8YnTNtzRPIn7T/arcgis/rest/services/BUSINESS_LICENSES/FeatureServer/0
+    where: "NAICS_CODE LIKE '7225%'"
+    dated: true
+    segment: metro
+    field_map:
+      licence_id: LICENCE
+      trade_name: BUSINESS_NAME
+      address: [CIVIC_ADDRESS]
+      status: LICENCE_STATE
+      issued_date: APPROVED_DATE
+      application_date: APPLICATION_DATE
+      category: NAICS_DESCRIPTION
+      naics: NAICS_CODE
+
+  coquitlam:
+    type: arcgis
+    url: https://services2.arcgis.com/Q6Lq3evZUGfPrN7o/arcgis/rest/services/Business_Licenses/FeatureServer/0
+    where: "U_SUBCODEDESC = 'Restaurant Sales'"
+    dated: true             # table only goes back to ~March 2025; renewals are batch-created on the 1st of a month
+    segment: metro
+    page_size: 1000
+    field_map:
+      licence_id: COL_FOLDER
+      trade_name: COLBUSINESSNAME
+      address: [COL_BUSINESSADDR]
+      status: U_STATUSCODEDESC
+      issued_date: ISSUEDATE
+      application_date: INDATE
+      category: U_SUBCODEDESC
+      lat: LAT
+      lon: LONG
+
+  port_moody:
+    type: arcgis
+    url: https://services9.arcgis.com/XMHGoEc3tdJ8TphG/arcgis/rest/services/Business%20Licences/FeatureServer/0
+    where: "Business_Category = 'FOOD & BEVERAGE'"
+    dated: true
+    segment: metro
+    field_map:
+      licence_id: Licence_Number
+      trade_name: Business_Name
+      status: Licence_Status
+      issued_date: Licence_Issued_Date
+      application_date: Original_Application_Date
+      category: Business_Description
+    notes: No address field in the layer; many food rows are food trucks.
+
+  maple_ridge:
+    type: arcgis
+    url: https://geoservices.mapleridge.ca/server/rest/services/DataCatalog/EconomicDevelopment/MapServer/2
+    where: "BusinessType = 'FOOD & BEVERAGE SERVICES'"
+    dated: true
+    segment: metro
+    field_map:
+      licence_id: BusinessID
+      trade_name: BusinessName
+      address: [Unit, House, Street]
+      postal_code: PostalCode
+      issued_date: IssueDate
+      category: BusinessSubType
+
+  surrey:
+    type: arcgis
+    url: https://services5.arcgis.com/YRpe0VKTJytZSSIB/arcgis/rest/services/Business%20Licenses/FeatureServer/0
+    where: "BusinessCategory LIKE '%Restaurant%' OR BusinessCategory LIKE '%Food Primary%' OR BusinessCategory LIKE '%Eating%' OR BusinessCategory LIKE '%Caf%' OR BusinessCategory LIKE '%Coffee%'"
+    dated: false
+    segment: metro
+    key: [BusinessName, Address]
+    field_map:
+      trade_name: BusinessName
+      address: [Address]
+      postal_code: PostalCode
+      category: BusinessCategory
+      local_area: TownCentre
+
+  langley_township:
+    type: arcgis
+    url: https://services5.arcgis.com/frpHL0Fv8koQRVWY/arcgis/rest/services/Business_Licenses/FeatureServer/0
+    where: "NAICS_Primary LIKE '7225%'"
+    dated: false            # Approved_Date exists but was all null when checked
+    segment: metro
+    order_field: FID
+    key: [Business_Name, Civic_House, Civic_Street, Civic_Unit]
+    field_map:
+      trade_name: Business_Name
+      address: [Civic_Unit, Civic_House, Civic_Street]
+      issued_date: Approved_Date
+      category: NAICS_Primary_Desc
+      naics: NAICS_Primary
+      local_area: CommunityName
+      lat: Latitude
+      lon: Longitude
+
+  delta:
+    type: arcgis
+    url: https://services9.arcgis.com/w2mu7sRltY6PiQ7J/arcgis/rest/services/Business_Licenses/FeatureServer/0
+    where: "TRADE_NAICS_CODE LIKE '7225%'"
+    dated: false
+    segment: metro
+    key: [TRADE_NAME, ADDRESS]
+    field_map:
+      trade_name: TRADE_NAME
+      address: [ADDRESS]
+      category: BUSINESS_TYPE
+      naics: TRADE_NAICS_CODE
+      employees: EMPLOYEES
+      local_area: AREA_REGION
+
+  # Deferred: PDF-only sources. Parsers to be added if time allows.
+  richmond:
+    type: deferred
+    reason: Monthly 'Brand New Businesses' PDF (126 pages) with a 4-6 week lag; needs a PDF parser.
+  north_vancouver_city:
+    type: deferred
+    reason: Monthly cumulative PDF with no dates; needs a PDF parser and month-over-month diff.

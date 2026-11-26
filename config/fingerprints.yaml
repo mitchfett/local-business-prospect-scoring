@@ -1,0 +1,40 @@
+# Technology fingerprints: patterns found in a restaurant website's HTML (links, scripts, image sources).
+#
+# status:
+#   verified   - observed on live sites by this project (see evidence)
+#   initial    - known provider domain, not yet observed in this project's data; validate in Phase 2
+#
+# A match is evidence that the site links to or embeds the provider. It is not proof of how much the
+# restaurant uses it, and no match does NOT prove the provider is absent (e.g. JavaScript-loaded widgets).
+
+providers:
+  owner:
+    category: existing_owner_customer
+    status: verified
+    evidence: >
+      2026-11-25: metropizza.com and cyclonoodles.com (Owner customers named on owner.com/ca/pricing)
+      both load assets from static-content.owner.com, link to owner.com, and link app downloads on *.app.ordersave.com.
+    patterns: ["static-content.owner.com", ".app.ordersave.com"]
+
+  # Direct ordering / online store platforms
+  toast:        {category: direct_ordering, status: initial, patterns: ["toasttab.com"]}
+  square:       {category: direct_ordering, status: initial, patterns: ["square.site", "squareup.com/store", "squareup.com/order"]}
+  clover:       {category: direct_ordering, status: initial, patterns: ["clover.com/online-ordering", "clover.com/order"]}
+  lightspeed:   {category: direct_ordering, status: initial, patterns: ["lightspeedhq", "order.lsk.lightspeed"]}
+  touchbistro:  {category: direct_ordering, status: initial, patterns: ["touchbistro.com"]}
+  chownow:      {category: direct_ordering, status: initial, patterns: ["chownow.com"]}
+  gloriafood:   {category: direct_ordering, status: initial, patterns: ["gloriafood.com", "fbgcdn.com"]}
+  ritual:       {category: direct_ordering, status: initial, patterns: ["ritual.co"]}
+  doordash_storefront: {category: direct_ordering, status: initial, patterns: ["order.online"]}
+
+  # Third-party delivery marketplaces
+  doordash:     {category: delivery_marketplace, status: initial, patterns: ["doordash.com"]}
+  ubereats:     {category: delivery_marketplace, status: initial, patterns: ["ubereats.com"]}
+  skipthedishes: {category: delivery_marketplace, status: initial, patterns: ["skipthedishes.com"]}
+  fantuan:      {category: delivery_marketplace, status: initial, patterns: ["fantuan.ca", "fantuanorder.com"]}
+
+  # Reservations
+  opentable:    {category: reservations, status: initial, patterns: ["opentable.com", "opentable.ca"]}
+  resy:         {category: reservations, status: initial, patterns: ["resy.com"]}
+  tock:         {category: reservations, status: initial, patterns: ["exploretock.com"]}
+  sevenrooms:   {category: reservations, status: initial, patterns: ["sevenrooms.com"]}

@@ -1,0 +1,67 @@
+# Google Places discovery settings.
+#
+# Search areas are approximate rectangles drawn by this project around each municipality's main
+# commercial areas (not official boundaries). Overlap is fine: results are de-duplicated by Place ID.
+# The query's municipality is this project's own search parameter, recorded as `discovered_in`.
+
+field_masks:
+  # Text Search Essentials (IDs Only): free, unlimited.
+  discovery_ids: "places.id,nextPageToken"
+  # Place Details Pro: 5,000 free per month.
+  screen_pro: "id,displayName,primaryType,types,businessStatus,formattedAddress,googleMapsUri"
+  # Place Details Enterprise: 1,000 free per month. Shortlist only.
+  shortlist_enterprise: "id,displayName,primaryType,types,businessStatus,formattedAddress,googleMapsUri,websiteUri,rating,userRatingCount,priceLevel,regularOpeningHours"
+  # Place Details Enterprise + Atmosphere: 1,000 free per month. Deep-dive only.
+  deep_atmosphere: "id,displayName,businessStatus,formattedAddress,googleMapsUri,websiteUri,takeout,delivery,dineIn,curbsidePickup,reservable,reviews"
+
+# Hard caps per run (the code refuses to exceed these, independent of Google Cloud quotas).
+call_caps:
+  text_search_ids_only: 450
+  details_pro: 1000
+  details_enterprise: 300
+  details_atmosphere: 30
+
+max_pages_per_query: 3     # Text Search returns at most 60 results (3 pages of 20) per query
+
+queries:
+  - pizza restaurant
+  - chinese restaurant
+  - indian restaurant
+  - vietnamese restaurant
+  - mexican restaurant
+  - burger restaurant
+  - sushi restaurant
+  - korean restaurant
+  - thai restaurant
+  - restaurant
+
+areas:
+  # name: [south_lat, west_lng, north_lat, east_lng]
+  vancouver:          {segment: vancouver, rect: [49.198, -123.225, 49.315, -123.023]}
+  burnaby:            {segment: metro, rect: [49.180, -123.025, 49.300, -122.890]}
+  richmond:           {segment: metro, rect: [49.100, -123.240, 49.205, -122.960]}
+  surrey:             {segment: metro, rect: [49.002, -122.920, 49.220, -122.680]}
+  new_westminster:    {segment: metro, rect: [49.180, -122.960, 49.240, -122.880]}
+  coquitlam:          {segment: metro, rect: [49.220, -122.900, 49.330, -122.740]}
+  port_coquitlam:     {segment: metro, rect: [49.230, -122.810, 49.300, -122.720]}
+  port_moody:         {segment: metro, rect: [49.270, -122.900, 49.320, -122.820]}
+  delta:              {segment: metro, rect: [49.000, -123.170, 49.180, -122.880]}
+  langley:            {segment: metro, rect: [49.000, -122.700, 49.200, -122.440]}
+  north_vancouver:    {segment: metro, rect: [49.300, -123.150, 49.380, -122.940]}
+  west_vancouver:     {segment: metro, rect: [49.320, -123.310, 49.400, -123.130]}
+  maple_ridge_pitt_meadows: {segment: metro, rect: [49.190, -122.720, 49.250, -122.460]}
+  white_rock:         {segment: metro, rect: [49.015, -122.840, 49.035, -122.770]}
+
+# Screening rules applied to Place Details Pro results.
+screening:
+  restaurant_types: [restaurant, pizza_restaurant, chinese_restaurant, indian_restaurant, vietnamese_restaurant,
+    mexican_restaurant, hamburger_restaurant, sushi_restaurant, korean_restaurant, thai_restaurant,
+    japanese_restaurant, italian_restaurant, fast_food_restaurant, ramen_restaurant, middle_eastern_restaurant,
+    greek_restaurant, mediterranean_restaurant, asian_restaurant, seafood_restaurant, sandwich_shop,
+    chicken_restaurant, barbecue_restaurant, filipino_restaurant, taiwanese_restaurant, lebanese_restaurant,
+    persian_restaurant, afghani_restaurant, pakistani_restaurant, turkish_restaurant, ethiopian_restaurant,
+    american_restaurant, breakfast_restaurant, brunch_restaurant, diner, vegan_restaurant, vegetarian_restaurant,
+    family_restaurant, noodle_shop, dumpling_restaurant, hot_pot_restaurant, fusion_restaurant, steak_house,
+    latin_american_restaurant, caribbean_restaurant, african_restaurant, spanish_restaurant, french_restaurant,
+    malaysian_restaurant, indonesian_restaurant, cantonese_restaurant, shawarma_restaurant, falafel_restaurant,
+    gyro_restaurant, burrito_restaurant, taco_restaurant, poke_restaurant, chinese_noodle_restaurant]

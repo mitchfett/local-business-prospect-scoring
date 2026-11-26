@@ -1,0 +1,1 @@
+{"id": "FAKE_OPEN_1", "displayName": {"text": "Example Noodle House", "languageCode": "en"}, "primaryType": "chinese_restaurant", "types": ["chinese_restaurant", "restaurant", "food"], "businessStatus": "OPERATIONAL", "formattedAddress": "100 Example St, Vancouver, BC", "googleMapsUri": "https://maps.google.com/?cid=0"}

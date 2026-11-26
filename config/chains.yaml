@@ -1,0 +1,83 @@
+# National / international chains and franchise brands excluded at the gate.
+# Matched against the normalised business name. Regional independents with a few locations are NOT listed
+# here: they are prospects and are classified by location count instead.
+chains:
+  - mcdonalds
+  - tim hortons
+  - subway
+  - a&w
+  - wendys
+  - burger king
+  - kfc
+  - pizza hut
+  - dominos
+  - little caesars
+  - papa johns
+  - pizza pizza
+  - panago
+  - boston pizza
+  - freshslice
+  - 2 for 1 pizza
+  - starbucks
+  - white spot
+  - earls
+  - cactus club
+  - joey
+  - browns socialhouse
+  - moxies
+  - the keg
+  - milestones
+  - montanas
+  - denny's
+  - ihop
+  - cora
+  - de dutch
+  - mary browns
+  - popeyes
+  - church's chicken
+  - chipotle
+  - taco bell
+  - taco del mar
+  - quesada
+  - mucho burrito
+  - five guys
+  - fatburger
+  - triple o's
+  - nando's
+  - pho hoa
+  - sushi california
+  - mr. mikes
+  - original joe's
+  - shark club
+  - red robin
+  - olive garden
+  - jollibee
+  - chatime
+  - cobs bread
+  - booster juice
+  - jugo juice
+  - dairy queen
+  - wing machine
+  - st. louis bar
+  - menchie's
+  - edo japan
+  - thai express
+  - manchu wok
+  - opa of greece
+  - osmow's
+  - pita pit
+  - quiznos
+  - firehouse subs
+  - jimmy the greek
+  - steve's poke
+  - kinton ramen
+  - the old spaghetti factory
+  - chuck e. cheese
+  - famoso
+  - panago pizza
+  - 241 pizza
+  - domino's
+  - papa john's
+  - mcdonald's
+  - wendy's
+  - emilio finatti
