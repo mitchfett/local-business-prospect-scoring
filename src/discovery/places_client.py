@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import time
 import uuid
 from pathlib import Path
 
@@ -43,6 +44,8 @@ class PlacesClient:
         self.counts = {sku: 0 for sku in self.caps}
         self._key = None if self.fixtures_dir else google_api_key()
         self.session = requests.Session()
+        self.min_interval = 0.2   # max ~300 calls/minute
+        self._last_call = 0.0
 
     # ---- public API -------------------------------------------------------------------------
     def search_text_ids(self, text_query: str, rect: list[float], page_token: str | None = None) -> dict:
@@ -79,19 +82,32 @@ class PlacesClient:
             data, status = self._fixture(url, body), 200
         else:
             headers = {"X-Goog-Api-Key": self._key, "X-Goog-FieldMask": mask, "Content-Type": "application/json"}
-            resp = self.session.request(method, url, headers=headers, json=body, timeout=30)
-            status = resp.status_code
-            data = resp.json() if resp.content else {}
+            for attempt in range(4):
+                # Pace calls to stay under Google's per-minute limits (separate from the monthly free allowance).
+                wait = self.min_interval - (time.monotonic() - self._last_call)
+                if wait > 0:
+                    time.sleep(wait)
+                resp = self.session.request(method, url, headers=headers, json=body, timeout=30)
+                self._last_call = time.monotonic()
+                status = resp.status_code
+                data = resp.json() if resp.content else {}
+                if status != 429:
+                    break
+                self._log(url, sku, summary + f" [429 retry {attempt + 1}]", status, 0)
+                time.sleep(65)  # per-minute quota: wait for the window to reset
         result_count = len(data.get("places", [])) if "places" in data else (1 if data.get("id") else 0)
+        self._log(url, sku, summary, status, result_count)
+        if status != 200:
+            raise RuntimeError(f"Places API returned HTTP {status}: {str(data)[:300]}")
+        return data
+
+    def _log(self, url: str, sku: str, summary: str, status: int, result_count: int) -> None:
         self.conn.execute(
             "INSERT INTO api_call_log (run_id, api, endpoint, sku_tier, request_summary, status_code, result_count,"
             " dry_run, called_at) VALUES (?,?,?,?,?,?,?,?,?)",
             (self.run_id, "places", url.split("/v1/")[-1].split("/")[0], sku, summary[:300], status, result_count,
              1 if self.fixtures_dir else 0, now_iso()))
         self.conn.commit()
-        if status != 200:
-            raise RuntimeError(f"Places API returned HTTP {status}: {str(data)[:300]}")
-        return data
 
     def _fixture(self, url: str, body: dict | None) -> dict:
         """Fixture file name = sha1 of the request, or a fallback per endpoint type."""
