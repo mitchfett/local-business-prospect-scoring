@@ -50,6 +50,42 @@ def load_csv(path) -> list[dict]:
         return list(csv.DictReader(f))
 
 
+VERDICTS = ROOT / "data/manual/verification_results.csv"
+
+
+def apply_verdicts(conn) -> None:
+    """Apply recorded verification verdicts (data/manual/verification_results.csv) to the rebuilt signals.
+
+    Rows are keyed by sample member_id, because business_ids are regenerated on every rebuild.
+      agree            - value kept; evidence status kept (a confirmed absence is still an absence); check recorded
+      disagree/corrected - value replaced with corrected_value and marked verified
+      could_not_check  - nothing changed
+    """
+    if not VERDICTS.exists():
+        return
+    n = {"applied": 0, "corrected": 0, "missing": 0}
+    for r in load_csv(VERDICTS):
+        if r["verdict"] == "could_not_check":
+            continue
+        row = conn.execute("SELECT s.signal_id, s.value FROM signals s JOIN sample_members m USING (business_id) "
+                           "WHERE m.member_id=? AND s.signal_key=?", (int(r["member_id"]), r["signal"])).fetchone()
+        if not row:
+            n["missing"] += 1
+            print(f"  verdict not applied (signal missing): member {r['member_id']} {r['signal']}")
+            continue
+        by, at = r["method"], r["method"].rsplit(", ", 1)[-1]
+        if r["verdict"] in ("disagree", "corrected") and r["corrected_value"] and r["corrected_value"] != row["value"]:
+            conn.execute("UPDATE signals SET value=?, evidence_status='verified', verified_by=?, verified_at=?, "
+                         "interpretation=? WHERE signal_id=?",
+                         (r["corrected_value"], by, at, f"Corrected on verification (was {row['value']}): {r['note']}",
+                          row["signal_id"]))
+            n["corrected"] += 1
+        else:
+            conn.execute("UPDATE signals SET verified_by=?, verified_at=? WHERE signal_id=?", (by, at, row["signal_id"]))
+        n["applied"] += 1
+    print("verdicts:", n)
+
+
 def main() -> None:
     conn = connect()
     for t in ("signals", "scores", "locations"):
@@ -199,6 +235,7 @@ def main() -> None:
         for f in rec.get("flags", []) + flags.get(mid, []):
             sig(bid, "flag", f, "partially_verified", "ai" if f in rec.get("flags", []) else "human", wsrc)
 
+    apply_verdicts(conn)
     conn.commit()
     print("businesses:", [tuple(r) for r in conn.execute("SELECT lane, COUNT(*) FROM businesses GROUP BY lane")])
     print("signals:", [tuple(r) for r in conn.execute("SELECT evidence_status, COUNT(*) FROM signals GROUP BY 1")])

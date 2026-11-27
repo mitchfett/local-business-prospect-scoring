@@ -3,10 +3,13 @@
 Also runs a weight-sensitivity test: each category weight is moved +/-10 points (others rescaled) and the
 stability of the High tier / top 15 is reported.
 
-Usage: python -m src.scoring.score
+Usage: python -m src.scoring.score [--version v1.1]
+  --version labels a re-run with the SAME config/scoring.yaml rules on corrected input data (e.g. after
+  verification). A change to weights, rules or tiers needs a new committed config, not just a new label.
 """
 from __future__ import annotations
 
+import argparse
 import itertools
 import json
 from collections import defaultdict
@@ -154,11 +157,14 @@ def score_business(b, sig, weights) -> dict:
 
 
 def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--version", default=CFG["model_version"])
+    version = ap.parse_args().version
     conn = connect()
     sigs = signals_by_business(conn)
     biz = conn.execute("SELECT * FROM businesses").fetchall()
     weights = CFG["weights"]
-    conn.execute("DELETE FROM scores WHERE model_version=?", (CFG["model_version"],))
+    conn.execute("DELETE FROM scores WHERE model_version=?", (version,))
     results = {}
     for b in biz:
         sig = sigs[b["business_id"]]
@@ -171,7 +177,7 @@ def main() -> None:
         expl = {"drivers": r["reasons"], "unknowns": r["unknowns"]}
         conn.execute("INSERT INTO scores (business_id, model_version, digital_gap, account_value, model_fit, cx_signals, "
                      "total, confidence, tier, explanation, computed_at) VALUES (?,?,?,?,?,?,?,?,?,?,?)",
-                     (b["business_id"], CFG["model_version"], *(round(100 * r["cat"][k], 1) for k in
+                     (b["business_id"], version, *(round(100 * r["cat"][k], 1) for k in
                       ("digital_gap", "account_value", "model_fit", "cx_signals")), round(r["total"], 1),
                       r["confidence"], r["tier"], json.dumps(expl), now_iso()))
     conn.commit()
@@ -195,7 +201,7 @@ def main() -> None:
         w = {kk: (v if kk == k else v * scale) for kk, v in w.items()}
         tot = {bid: 100 * sum(w[c] * r["cat"][c] for c in w) for bid, r in results.items()}
         always &= {bid for bid, _ in sorted(tot.items(), key=lambda kv: -kv[1])[:15]}
-    (DATA_PROCESSED / "sensitivity_v1.json").write_text(json.dumps(
+    (DATA_PROCESSED / f"sensitivity_{version}.json").write_text(json.dumps(
         {"scenarios": sens, "always_top15_business_ids": sorted(always)}, indent=1), encoding="utf-8")
 
     tiers = defaultdict(int)

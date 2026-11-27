@@ -37,8 +37,10 @@ providers:
   order_store:  {category: direct_ordering, status: observed, patterns: ["order.store"]}
 
   # Third-party delivery marketplaces
-  doordash:     {category: delivery_marketplace, status: initial, patterns: ["doordash.com"]}
-  ubereats:     {category: delivery_marketplace, status: initial, patterns: ["ubereats.com"]}
+  # Brygid ordering sites hand delivery to a marketplace through a redirect: /zgrid/proc/go.jsp?ubereats
+  # (observed on Pizza 64 Cloverdale, 2026-11-26 live re-check). The marketplace name is in the query string.
+  doordash:     {category: delivery_marketplace, status: initial, patterns: ["doordash.com", "go.jsp?doordash"]}
+  ubereats:     {category: delivery_marketplace, status: initial, patterns: ["ubereats.com", "go.jsp?ubereats"]}
   skipthedishes: {category: delivery_marketplace, status: initial, patterns: ["skipthedishes.com"]}
   fantuan:      {category: delivery_marketplace, status: initial, patterns: ["fantuan.ca", "fantuanorder.com"]}
 

@@ -11,6 +11,7 @@ For each sample member with a website candidate:
 Rule-based signals are first-pass evidence. They are verified or corrected in the extraction/verification step.
 
 Usage: python -m src.collection.websites [--limit N] [--member ID]
+       python -m src.collection.websites --redetect   (re-run fingerprints on saved pages; no network)
 """
 from __future__ import annotations
 
@@ -136,11 +137,38 @@ class SiteCollector:
         return summary
 
 
+def redetect() -> None:
+    """Re-run provider fingerprints over saved pages after config/fingerprints.yaml changes.
+
+    Additive: providers found by later steps (e.g. order_links following Order buttons) are kept.
+    """
+    providers = load_fingerprints()
+    for sp in sorted((DATA_RAW / "websites").glob("*/summary.json")):
+        s = json.loads(sp.read_text(encoding="utf-8"))
+        added = []
+        for pg in s.get("pages", []):
+            html = sp.with_name(f"page_{pg['i']}.html").read_text(encoding="utf-8")
+            for name, info in detect(html, providers).items():
+                p = s["providers"].setdefault(name, {**info, "pages": []})
+                if pg["url"] not in p.setdefault("pages", []):
+                    p["pages"].append(pg["url"])
+                    added.append(name)
+                for u in info["matches"]:
+                    if u not in p.setdefault("matches", []):
+                        p["matches"].append(u)
+        if added:
+            sp.write_text(json.dumps(s, indent=1), encoding="utf-8")
+            print(f"  {s['member_id']:>3} added: {sorted(set(added))}")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--limit", type=int)
     ap.add_argument("--member", type=int)
+    ap.add_argument("--redetect", action="store_true")
     args = ap.parse_args()
+    if args.redetect:
+        return redetect()
     conn = connect()
     q = ("SELECT s.member_id, json_extract(c.payload_json, '$.websiteUri') AS url FROM sample_members s "
          "JOIN google_cache c ON c.place_id = s.place_id AND c.tier = 'shortlist_enterprise' "

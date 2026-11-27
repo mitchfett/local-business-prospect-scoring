@@ -1,0 +1,28 @@
+member_id,business_id,name,signal,recorded_value,verdict,corrected_value,method,note
+5,5,Uncle Fatih's Pizza,delivery_marketplace_links,not_found,agree,,"live browser re-check by Claude (rendered pages + linked pages), 2026-11-26",No DoorDash/Uber Eats/Skip links on any of 6 site pages (an Uber Eats store exists but the site does not link it)
+5,5,Uncle Fatih's Pizza,loyalty_program,not_found,agree,,"live browser re-check by Claude (rendered pages + linked pages), 2026-11-26",
+5,5,Uncle Fatih's Pizza,email_capture,not_found,agree,,"live browser re-check by Claude (rendered pages + linked pages), 2026-11-26",No signup form on any page
+5,5,Uncle Fatih's Pizza,ownership_model,corporate_owned (presumed),corrected,corporate_owned,"live browser re-check by Claude (rendered pages + linked pages), 2026-11-26","Verified: Richmond Sentinel Oct 2023, owner states not a franchise (see group_ownership.csv)"
+71,71,Bubble World Coquitlam,loyalty_program,not_found,agree,,"live browser re-check by Claude (rendered pages + linked pages), 2026-11-26",Also checked Toast ordering page (bubbleworldca.toast.site)
+71,71,Bubble World Coquitlam,email_capture,not_found,agree,,"live browser re-check by Claude (rendered pages + linked pages), 2026-11-26",
+45,45,scratch・kitchen,delivery_marketplace_links,not_found,agree,,"live browser re-check by Claude (rendered pages + linked pages), 2026-11-26",
+45,45,scratch・kitchen,loyalty_program,not_found,agree,,"live browser re-check by Claude (rendered pages + linked pages), 2026-11-26",
+15,15,Big Way Hot Pot,email_capture,not_found,agree,,"live browser re-check by Claude (rendered pages + linked pages), 2026-11-26",
+15,15,Big Way Hot Pot,ownership_model,corporate_owned,agree,,"live browser re-check by Claude (rendered pages + linked pages), 2026-11-26",No franchise page; co-founder quote: all company-owned (see group_ownership.csv)
+8,8,Pizza Garden,delivery_marketplace_links,not_found,agree,,"live browser re-check by Claude (rendered pages + linked pages), 2026-11-26",
+8,8,Pizza Garden,loyalty_program,not_found,disagree,present,"live browser re-check by Claude (rendered pages + linked pages), 2026-11-26",PG Points program at /promotions/pgpoints (100 pts = $5). Missed: JS-rendered site
+8,8,Pizza Garden,email_capture,not_found,agree,,"live browser re-check by Claude (rendered pages + linked pages), 2026-11-26",No newsletter; customer accounts exist via rewards sign-up
+6,6,Pizza Factory Vancouver,delivery_marketplace_links,not_found,agree,,"live browser re-check by Claude (rendered pages + linked pages), 2026-11-26",Checked Brygid ordering site and main site pizzafactoryvancouver.ca
+6,6,Pizza Factory Vancouver,loyalty_program,not_found,agree,,"live browser re-check by Claude (rendered pages + linked pages), 2026-11-26",
+6,6,Pizza Factory Vancouver,email_capture,not_found,agree,,"live browser re-check by Claude (rendered pages + linked pages), 2026-11-26",Only contact/comment forms
+1,1,ZENSHI Sushi,delivery_marketplace_links,not_found,agree,,"live browser re-check by Claude (rendered pages + linked pages), 2026-11-26",
+1,1,ZENSHI Sushi,loyalty_program,not_found,agree,,"live browser re-check by Claude (rendered pages + linked pages), 2026-11-26",
+1,1,ZENSHI Sushi,email_capture,not_found,agree,,"live browser re-check by Claude (rendered pages + linked pages), 2026-11-26",Only contact form. Note: brand runs a franchise program (franchise.zenshisushi.com)
+2,2,Yummy Slice Pizza,delivery_marketplace_links,not_found,agree,,"live browser re-check by Claude (rendered pages + linked pages), 2026-11-26",
+2,2,Yummy Slice Pizza,loyalty_program,not_found,agree,,"live browser re-check by Claude (rendered pages + linked pages), 2026-11-26",Also checked Toast ordering page
+2,2,Yummy Slice Pizza,email_capture,not_found,agree,,"live browser re-check by Claude (rendered pages + linked pages), 2026-11-26",
+39,39,La Meza Grill,loyalty_program,not_found,could_not_check,,"live browser re-check by Claude (rendered pages + linked pages), 2026-11-26","Site down 2026-11-26 (http no response, https certificate error)"
+39,39,La Meza Grill,email_capture,not_found,could_not_check,,"live browser re-check by Claude (rendered pages + linked pages), 2026-11-26",Site down 2026-11-26
+3,3,Pizza 64,delivery_marketplace_links,not_found,disagree,ubereats,"live browser re-check by Claude (rendered pages + linked pages), 2026-11-26",'Deliver to you' button links to /zgrid/proc/go.jsp?ubereats (delivery handed to Uber Eats). Missed: redirect URL not fingerprinted
+3,3,Pizza 64,email_capture,not_found,agree,,"live browser re-check by Claude (rendered pages + linked pages), 2026-11-26","Only loyalty sign-up, no newsletter"
+71,71,Bubble World Coquitlam,ordering_platform,unidentified_branded_subdomain,corrected,toast,"live browser re-check by Claude (rendered pages + linked pages), 2026-11-26",order.bubbleworld.ca redirects to bubbleworldca.toast.site (Toast online ordering). Found during re-check; not one of the 26 sampled rows
