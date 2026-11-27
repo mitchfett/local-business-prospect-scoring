@@ -45,12 +45,35 @@ Open government data: may be stored and published with attribution. Endpoints fi
 
 Not available as licence data (covered by Google discovery only): Port Coquitlam, District of North Vancouver, West Vancouver, City of Langley, Pitt Meadows, White Rock.
 
-## Planned sources (to be documented as implemented)
+## Data sources in use
 
-| Source | Status |
-|---|---|
-| Google Places API (New) | Separate Cloud project, key restricted to Places API (New) + PageSpeed Insights API. Pipeline built and tested on simulated responses only. Not yet called. |
-| PageSpeed Insights API | Enabled. Phase 2. |
-| BC Address Geocoder (DataBC) | Phase 2, for licence addresses without coordinates. |
-| Restaurant-owned websites | Phase 2. |
-| Local news (Scout, Noms, Daily Hive, etc.) | Shortlist and deep-dive only. |
+| Source | Use | Limits |
+|---|---|---|
+| Google Places API (New) | Discovery (free IDs-only Text Search), screening (Details Pro), website lookup (Details Enterprise). Separate Cloud project; key restricted to Places API (New) + PageSpeed Insights. November 2026 usage: 398 IDs-only searches, 3,409 Pro, 188 Enterprise calls. | Content cached in `google_cache` and purged after 30 days; never committed or published. `websiteUri` is used only to reach the restaurant's own site. |
+| PageSpeed Insights API | Mobile Lighthouse performance score per collected site | One run per site, so scores vary between runs. Low weight in the model. |
+| Restaurant-owned websites | Homepage plus up to 6 relevant subpages; Order buttons followed to identify platforms | robots.txt respected; blocked sites recorded (`http_403`), never worked around. Saved HTML is local only. JavaScript-only sites are under-read. |
+| Live browser re-check (Claude in Chrome) | 2026-11-26: the 26 "not found" signals for the research top 10, on rendered pages | A second automated method, not human verification. |
+
+## Deep-dive and verification sources
+
+### Richmond Sentinel: Uncle Fatih's Pizza profile
+- **URL:** https://www.richmondsentinel.ca/article-detail/39762/uncle-fatihs-pizza-a-taste-you-can-enjoy-everyday
+- **Accessed:** 2026-11-26 (found by the analyst, URL confirmed by web search)
+- **Findings:** established 2004; the owner states the business is not a franchise; Richmond location opened October 2023.
+- **Use:** ownership_model = corporate_owned (verified).
+
+### Big Way Hot Pot ownership
+- **URLs:** https://www.restaurantbusinessonline.com/emerging-brands/big-way-brings-fast-casual-take-hot-pot ; https://www.castanetkamloops.net/news/Business/612011/Why-a-China-restaurant-giant-is-investing-US43M-in-BCs-Big-Way-Hot-Pot
+- **Accessed:** 2026-11-26 (search results)
+- **Findings:** a co-founder said there were no immediate franchise plans and expansion would be company-owned (around 2024); Jiumaojiu International invested US$43M for a 39% stake.
+- **Use:** ownership_model = corporate_owned (partially verified; the quote may be dated).
+
+### Brygid (online ordering vendor)
+- **URLs:** https://brygid.com/ , https://brygid.com/features/ , https://brygid.com/services/
+- **Accessed:** 2026-11-27
+- **Findings:** Brygid Technologies Corp, Vancouver; "over 20 years" in business; custom websites, account manager, live order-monitoring call centre; loyalty and gift cards through partners (Paytronix, Fishbowl, GiveX, eWord of Mouth); DoorDash Drive / Uber Direct delivery; POS-agnostic; payments through the restaurant's own processor; pricing quote-based (not published).
+- **Use:** incumbent comparison in the Uncle Fatih's deep-dive; `brygid` fingerprint (`brygid.online`, `/zgrid/` paths, `go.jsp?ubereats` delivery redirect).
+- **Limitations:** vendor marketing. A claimed "300% increase" in order volume is unverified and not used.
+
+### Owner.com Canadian pricing (re-checked)
+- **Accessed:** 2026-11-27. Same plans as recorded above (C$299 + 5% per order, or C$599 flat; guests pay a 5% order support fee; SMS not yet available in Canada).

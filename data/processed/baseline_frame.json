@@ -1,0 +1,11 @@
+{
+ "seed": 20261126,
+ "frame_size": 3015,
+ "records_walked": 101,
+ "selected": 100,
+ "national_chains_in_selection": 16,
+ "excluded_while_walking": {
+  "not_restaurant_premises": 1
+ },
+ "selected_at": "2026-11-27T06:50:20+00:00"
+}

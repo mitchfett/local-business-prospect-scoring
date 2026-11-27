@@ -1,0 +1,54 @@
+{
+ "scenarios": [
+  {
+   "weight": "digital_gap",
+   "change": -0.1,
+   "top15_overlap": 13
+  },
+  {
+   "weight": "digital_gap",
+   "change": 0.1,
+   "top15_overlap": 13
+  },
+  {
+   "weight": "account_value",
+   "change": -0.1,
+   "top15_overlap": 10
+  },
+  {
+   "weight": "account_value",
+   "change": 0.1,
+   "top15_overlap": 13
+  },
+  {
+   "weight": "model_fit",
+   "change": -0.1,
+   "top15_overlap": 14
+  },
+  {
+   "weight": "model_fit",
+   "change": 0.1,
+   "top15_overlap": 11
+  },
+  {
+   "weight": "cx_signals",
+   "change": -0.1,
+   "top15_overlap": 15
+  },
+  {
+   "weight": "cx_signals",
+   "change": 0.1,
+   "top15_overlap": 15
+  }
+ ],
+ "always_top15_business_ids": [
+  1,
+  5,
+  6,
+  8,
+  15,
+  39,
+  45,
+  71
+ ]
+}
