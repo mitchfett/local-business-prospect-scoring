@@ -7,5 +7,10 @@
  "excluded_while_walking": {
   "not_restaurant_premises": 1
  },
- "selected_at": "2026-11-27T06:50:20+00:00"
+ "selected_at": "2026-11-27T06:50:20+00:00",
+ "post_draw_corrections": {
+  "national_chains_after_matcher_fix": 18,
+  "note": "2026-11-26: 'A & W' spacing bug fixed; 2 A&W picks re-flagged (selection unchanged). 3 picks flagged not_restaurant_premises in data/manual/sample_flags.csv (kept, not redrawn).",
+  "in_scope_after_gate": 74
+ }
 }
