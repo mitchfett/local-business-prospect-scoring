@@ -127,8 +127,8 @@ def main() -> None:
         if site_ok:
             name_src = source(s["final_url"], "restaurant_website", s["collected_at"])
             name = clean_title(s)
-        if lic and m["lane"] == "new_opening":
-            name = None  # new openings: the licence trade name is the official record
+        if lic and m["lane"] in ("new_opening", "baseline"):
+            name = None  # licence-based lanes: the licence trade name is the official record
         if mid in overrides:
             name = overrides[mid]["name"]
         if not name and lic:
@@ -141,8 +141,8 @@ def main() -> None:
         if m["lane"] == "established":
             q = conn.execute("SELECT discovered_query FROM google_places WHERE place_id=?", (m["place_id"],)).fetchone()
             cuisine = q[0].replace(" restaurant", "") if q and q[0] != "restaurant" else None
-        elif lic:
-            cuisine = (lic["category"] or "").lower() or None
+        elif lic and m["lane"] == "new_opening":
+            cuisine = (lic["category"] or "").lower() or None   # baseline: Vancouver category is a liquor class
 
         cur = conn.execute(
             "INSERT INTO businesses (name, name_source_id, lane, segment, municipality, cuisine, website, gate_status, "
@@ -184,7 +184,7 @@ def main() -> None:
             sig(bid, "ownership_model", "franchise", "verified", "ai", wsrc, rec["franchising"]["excerpt"])
 
         # ---- new opening ----
-        if lic:
+        if lic and m["lane"] == "new_opening":
             lsrc = source(lic["source_url"], "licence_open_data", lic["first_seen"], "Open government data")
             sig(bid, "new_opening", f"licence {lic['status'] or 'listed'} {lic['issued_date'] or lic['application_date'] or ''}".strip(),
                 "verified", "rule", lsrc, None, "Licence record is evidence of an application or approval, "
@@ -212,7 +212,8 @@ def main() -> None:
             sig(bid, "delivery_marketplace_links", ";".join(mk) if mk else "not_found",
                 "verified" if mk else "unconfirmed", "rule", wsrc)
             for k in ("loyalty_program", "email_capture"):
-                v = rec.get(k) or {}
+                # ai_review_v1 stores loyalty under "loyalty" (fix 2026-11-27: was silently ignored before v1.2)
+                v = rec.get(k) or (rec.get("loyalty") if k == "loyalty_program" else None) or {}
                 kw = (s.get("keywords") or {}).get("loyalty_program" if k == "loyalty_program" else "email_signup")
                 if v.get("value"):
                     st = "verified" if v.get("excerpt") else "unconfirmed"
@@ -232,6 +233,8 @@ def main() -> None:
                 sig(bid, "pagespeed_mobile", p["performance_score"], "verified", "rule", psrc, None,
                     f"Lighthouse {p.get('lighthouse_version')} mobile")
 
+        if m["lane"] == "baseline" and "national chain" in (m["selection_reason"] or ""):
+            flags.setdefault(mid, []).append("national_chain")   # config/chains.yaml, as screened in other lanes
         for f in rec.get("flags", []) + flags.get(mid, []):
             sig(bid, "flag", f, "partially_verified", "ai" if f in rec.get("flags", []) else "human", wsrc)
 

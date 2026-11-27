@@ -68,7 +68,7 @@ def main() -> None:
     tally: dict[str, int] = {}
     for sp in sorted((DATA_RAW / "websites").glob("*/summary.json")):
         s = json.loads(sp.read_text(encoding="utf-8"))
-        if s.get("status") != "ok":
+        if s.get("status") != "ok" or s.get("ordering"):   # already classified: don't re-fetch
             continue
         external, same = order_links(sp, s)
         found: dict[str, dict] = {}

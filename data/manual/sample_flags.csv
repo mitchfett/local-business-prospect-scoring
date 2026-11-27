@@ -6,3 +6,6 @@ member_id,flag,note,recorded
 9,site_url_404,"Listed page returned 404; retry brand domain",2026-11-26
 14,site_url_404,"Listed page returned 404; retry brand domain",2026-11-26
 24,site_blocks_bots,"Site returned 403 to automated requests; respected",2026-11-26
+145,not_restaurant_premises,"Baseline draw: Marpole Curling Club (club food service); scope rule missed 'curling club'. Kept in sample, excluded from baseline restaurant statistics",2026-11-26
+125,not_restaurant_premises,"Baseline draw: Cineplex cinema concession; kept in sample, excluded from baseline restaurant statistics",2026-11-26
+115,not_restaurant_premises,"Baseline draw: Doli Supermarket (grocery); scope rule matched 'grocery' not 'supermarket'. Kept in sample, excluded from baseline restaurant statistics",2026-11-26

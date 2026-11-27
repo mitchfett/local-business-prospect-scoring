@@ -1,7 +1,7 @@
 """Find website candidates for sample members (Place Details Enterprise, shortlist only).
 
 Established members: Details Enterprise on the selected Place ID.
-New openings: free IDs-only Text Search for "<name> <address> <city> BC", then Details Enterprise on the top
+New openings and baseline: free IDs-only Text Search for "<name> <address> <city> BC", then Details Enterprise on the top
 results until one matches the licence's civic address (or, when the licence has no address, the name).
 
 Google's websiteUri is used only to reach the restaurant's own site. The cached response stays in google_cache
@@ -12,7 +12,9 @@ Usage: python -m src.collection.lookup [--dry-run]
 from __future__ import annotations
 
 import argparse
+import csv
 import json
+import re
 
 from ..common.config import DB_PATH, ROOT, load_yaml
 from ..common.db import connect, now_iso
@@ -31,11 +33,19 @@ def _cache(conn, pid: str, place: dict) -> None:
                  (pid, "shortlist_enterprise", json.dumps(place), now_iso()))
 
 
+def licence_civic(addr: str | None) -> str:
+    """Normalise a licence address for matching. Vancouver licences put the unit first ('109 2838 E HASTINGS ST',
+    'F28 555 W HASTINGS ST'); drop that leading unit. Kept out of norm_address because norm_address also builds
+    licence snapshot keys, which must stay stable between runs."""
+    a = re.sub(r"^\s*[a-z]?\d{1,5}[a-z]?\s+(?=\d{2,6}\s+[a-z])", "", (addr or "").lower())
+    return norm_address(a)
+
+
 def match_licence(client: PlacesClient, conn, member_id: int, lic) -> str:
     name = display_name(lic["trade_name"] or lic["name"] or "")
     query = " ".join(x for x in (name, lic["address"] or "", CITY_LABEL.get(lic["city"], ""), "BC") if x)
     ids = [p["id"] for p in client.find_place_ids(query, METRO_RECT).get("places", [])]
-    want_addr, want_name = norm_address(lic["address"]), norm_name(name)
+    want_addr, want_name = licence_civic(lic["address"]), norm_name(name)
     for pid in ids[:2]:  # at most 2 Enterprise lookups per licence
         place = client.get_place(pid, "shortlist_enterprise")
         got_addr = norm_address(place.get("formattedAddress"))
@@ -72,11 +82,21 @@ def main() -> None:
             k = "established_with_website" if place.get("websiteUri") else "established_no_website"
             tally[k] = tally.get(k, 0) + 1
             conn.commit()
-        for m in conn.execute("SELECT s.member_id, l.* FROM sample_members s JOIN licence_records l ON "
-                              "l.record_id=s.licence_record_id WHERE s.lane='new_opening' AND s.match_status IS NULL"
-                              ).fetchall():
+        # Licence-based lanes. Baseline: national chains and members flagged out of scope are not looked up
+        # (they fail the scoring gate regardless), saving Enterprise calls.
+        flagged = {int(r["member_id"]) for r in csv.DictReader(open(ROOT / "data/manual/sample_flags.csv",
+                                                                     encoding="utf-8"))
+                   if r["flag"] == "not_restaurant_premises"}
+        for m in conn.execute("SELECT s.member_id, s.lane, s.selection_reason, l.* FROM sample_members s JOIN "
+                              "licence_records l ON l.record_id=s.licence_record_id WHERE s.lane IN "
+                              "('new_opening','baseline') AND s.match_status IS NULL").fetchall():
+            if m["lane"] == "baseline" and ("national chain" in m["selection_reason"] or m["member_id"] in flagged):
+                conn.execute("UPDATE sample_members SET match_status='not_looked_up' WHERE member_id=?",
+                             (m["member_id"],))
+                continue
             st = match_licence(client, conn, m["member_id"], m)
-            tally[f"new_{st}"] = tally.get(f"new_{st}", 0) + 1
+            k = f"{'new' if m['lane'] == 'new_opening' else 'baseline'}_{st}"
+            tally[k] = tally.get(k, 0) + 1
             conn.commit()
     except CallBudgetExceeded as e:
         print(f"STOPPED: {e}")

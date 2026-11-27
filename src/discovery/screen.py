@@ -22,7 +22,8 @@ FIXTURES = ROOT / "tests" / "fixtures" / "places"
 
 
 def _words(s: str) -> str:
-    return " " + re.sub(r"[^a-z0-9&]+", " ", (s or "").lower().replace("'", "")).strip() + " "
+    s = re.sub(r"\s*&\s*", "&", (s or "").lower().replace("'", ""))   # 'A & W' == 'A&W'
+    return " " + re.sub(r"[^a-z0-9&]+", " ", s).strip() + " "
 
 
 def chain_match(name: str, chains: list[str]) -> str | None:

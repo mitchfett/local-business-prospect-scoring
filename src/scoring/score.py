@@ -124,7 +124,9 @@ def decision(sig, b) -> tuple[float, bool, str]:
 
 def gate(sig) -> tuple[str, str]:
     flags = {v for v, _ in sig.get("flag", [])}
-    bad = flags & set(CFG["gate_fail_flags"])
+    # national_chain / not_restaurant_premises: the chains.yaml and non-restaurant exclusions that the research
+    # lanes applied at selection time, applied here to the baseline lane (which keeps them to stay a true sample).
+    bad = flags & (set(CFG["gate_fail_flags"]) | {"national_chain", "not_restaurant_premises"})
     if first(sig, "owner_customer") == "yes":
         bad.add("owner_customer")
     n = first(sig, "location_count")
@@ -182,7 +184,9 @@ def main() -> None:
                       r["confidence"], r["tier"], json.dumps(expl), now_iso()))
     conn.commit()
 
-    # ---- sensitivity: move each weight +/-10 points, rescale the rest ----
+    # ---- sensitivity: move each weight +/-10 points, rescale the rest (research lanes only) ----
+    lanes = {b["business_id"]: b["lane"] for b in biz}
+    results = {bid: r for bid, r in results.items() if lanes[bid] != "baseline"}
     base_top = {k for k, _ in sorted(results.items(), key=lambda kv: -kv[1]["total"])[:15]}
     sens = []
     for k, d in itertools.product(weights, (-0.10, 0.10)):
@@ -207,7 +211,10 @@ def main() -> None:
     tiers = defaultdict(int)
     for r in results.values():
         tiers[r["tier"]] += 1
-    gated = conn.execute("SELECT COUNT(*) FROM businesses WHERE gate_status='fail'").fetchone()[0]
+    n_base = conn.execute("SELECT COUNT(*) FROM scores s JOIN businesses b USING (business_id) WHERE "
+                          "b.lane='baseline' AND s.model_version=?", (version,)).fetchone()[0]
+    print(f"baseline scored (excluded from tiers/sensitivity below): {n_base}")
+    gated = conn.execute("SELECT COUNT(*) FROM businesses WHERE gate_status='fail' AND lane!='baseline'").fetchone()[0]
     print(f"scored {len(results)}, gate-failed {gated}; tiers {dict(tiers)}")
     print("sensitivity (top-15 overlap of 15):", [(s['weight'], s['change'], s['top15_overlap']) for s in sens])
     print(f"in top 15 under every scenario: {len(always)}")
