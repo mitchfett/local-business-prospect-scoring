@@ -12,6 +12,8 @@ The research pipeline is also a working app. Paste any restaurant's website and 
 2. **An opportunity score** from the same model as the ranking below, unchanged.
 3. **A rep brief and first-touch email** written by Claude. Every fact must quote the page, and the code checks each quote word for word before showing it.
 
+**Live app:** https://local-business-prospect-scoring-d88htdrk3nhakghmcldytm.streamlit.app/ (some restaurant sites don't answer requests from cloud servers; the app says so after 45 seconds rather than hanging)
+
 ```
 streamlit run app/streamlit_app.py        # rep brief needs ANTHROPIC_API_KEY
 python -m src.live.analyze https://www.unclefatih.com     # same checks from the command line

@@ -25,7 +25,8 @@ REPO = "https://github.com/mitchfett/local-business-prospect-scoring"
 SESSION_LIMIT = 5          # lookups per visitor session
 HARD_LIMIT_S = 45         # wall-clock cap on reading a site, whatever stalls
 DAILY_BRIEF_LIMIT = 60     # Claude briefs per day across all visitors (protects the API budget)
-EXAMPLES = {"Uncle Fatih's Pizza": "https://www.unclefatih.com", "Pizza Garden": "https://www.pizzagarden.ca",
+# Uncle Fatih's (the Project 1 deep-dive) doesn't answer requests from Streamlit Cloud, so it isn't an example here.
+EXAMPLES = {"Me-n-Ed's Pizza": "https://meneds.ca/", "Pizza Garden": "https://www.pizzagarden.ca",
             "Ong Ba": "https://ongba.ca"}
 STATUS_BADGE = {"found": ":green-background[found]", "not_found": ":orange-background[not found]",
                 "unknown": ":gray-background[unknown]"}
