@@ -35,8 +35,17 @@ st.set_page_config(page_title="Restaurant Account Research", page_icon="🍕", l
 
 
 def api_key() -> str | None:
+    def find(d):   # tolerate a [section] header or different capitalisation in the Secrets box
+        for name, v in d.items():
+            if hasattr(v, "items"):
+                hit = find(v)
+                if hit:
+                    return hit
+            elif "anthropic" in str(name).lower() and str(v).strip().startswith("sk-"):
+                return str(v).strip()
+        return None
     try:
-        k = st.secrets.get("ANTHROPIC_API_KEY")
+        k = find(st.secrets)
     except Exception:
         k = None
     k = k or os.environ.get("ANTHROPIC_API_KEY")
