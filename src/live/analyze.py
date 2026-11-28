@@ -26,6 +26,8 @@ from ..collection.fingerprints import detect, load_fingerprints
 from ..collection.order_links import DIRECTORY_DOMAINS, ORDER_TEXT, classify
 from ..collection.websites import APP_LINK, KEYWORDS, MAX_SUBPAGES, SKIP_DOMAINS, SUBPAGE_HINT, SiteCollector, _excerpt
 from ..common.http import PoliteSession
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
 from ..extraction.seo import check_pages
 
 PAGESPEED_API = "https://www.googleapis.com/pagespeedonline/v5/runPagespeed"
@@ -150,11 +152,32 @@ def pagespeed(url: str, key: str | None) -> int | None:
     return round(score * 100) if score is not None else None
 
 
+class LiveSession(PoliteSession):
+    """For interactive use: short timeouts, one retry, and a total time budget. A site that hangs (some do for
+    cloud-hosted requests) fails in seconds instead of minutes; pages after the budget are skipped."""
+
+    def __init__(self, budget: float = 35.0, per_request: float = 8.0):
+        super().__init__(min_interval=0.5)
+        retry = Retry(total=1, connect=1, read=0, backoff_factor=0.5, status_forcelist=(429, 502, 503, 504),
+                      allowed_methods=("GET",))
+        self.mount("https://", HTTPAdapter(max_retries=retry))
+        self.mount("http://", HTTPAdapter(max_retries=retry))
+        self.deadline = time.monotonic() + budget
+        self.per_request = per_request
+
+    def request(self, *args, **kwargs):
+        left = self.deadline - time.monotonic()
+        if left <= 1:
+            raise TimeoutError("time budget used up")
+        kwargs["timeout"] = min(kwargs.get("timeout") or self.per_request, self.per_request, left)
+        return super().request(*args, **kwargs)
+
+
 def analyze(url: str, run_pagespeed: bool = False, session: PoliteSession | None = None) -> tuple[Report, list[Page]]:
     t0 = time.monotonic()
     url = normalise_url(url)
     providers = load_fingerprints()
-    col = SiteCollector(session or PoliteSession(min_interval=0.5), providers)
+    col = SiteCollector(session or LiveSession(), providers)
     status, pages = collect(col, url)
     rep = Report(input_url=url, status=status)
     if status != "ok":

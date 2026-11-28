@@ -94,7 +94,10 @@ if go:
             status.update(label="Couldn't read this site", state="error")
             msg = {"robots_disallowed": "The site's robots.txt asks automated tools not to read it, so we didn't.",
                    "skipped_social_or_marketplace": "That's a social or delivery-app page. Paste the restaurant's own website."}
-            st.error(msg.get(rep.status, f"The site didn't load for us ({rep.status}). Some sites block automated "
+            if "Timeout" in rep.status:
+                msg[rep.status] = ("The site didn't respond to us in time. Some sites are slow or don't answer "
+                                   "requests from cloud servers; try again, or try another restaurant.")
+            st.error(msg.get(rep.status,f"The site didn't load for us ({rep.status}). Some sites block automated "
                                          "requests; we don't work around that."))
             st.stop()
         brief = None
