@@ -22,6 +22,14 @@ Most of this project is not specific to restaurants or to Owner.com. A GTM team 
 4. **Scope rules.** `config/chains.yaml` and the non-restaurant patterns in `src/licences/new_openings.py` define what is out of scope.
 5. **AI extraction prompt.** The digest keeps only lines matching `RELEVANT` in `src/extraction/digest.py`; change it to your signals.
 
+## Reusing the live tool
+
+The live tool (`src/live/`, `app/streamlit_app.py`) uses the same fingerprints and scoring config, so changing those changes the tool too. On top of that:
+
+1. **Signals shown:** `src/live/analyze.py` builds each signal with its status (found / not found / unknown) and supporting excerpts. Add or remove signals there.
+2. **Brief prompt:** `SYSTEM` and the `Brief` schema in `src/live/brief.py` describe the product being sold and the fields a rep needs. Keep the grounding rules (quote every fact, "we couldn't find" rather than "you don't have").
+3. **Evaluation:** `src/live/evaluate.py` compares the tool against reviewed labels in the database. Re-run it after any change: `--signals` is free, `--briefs N` costs about 5 cents per brief.
+
 ## Constraints that come with it
 
 - **Google Maps Platform terms:** Places content may only be cached temporarily and cannot be redistributed. Each user needs their own API key, with its own costs and quotas.

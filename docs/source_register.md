@@ -54,6 +54,8 @@ Not available as licence data (covered by Google discovery only): Port Coquitlam
 | Live Google web search (Claude in Chrome) | 2026-11-27: re-check of the 23 baseline restaurants with no Google match or no website on their listing; searched by trade name and address only, never by a licensee's personal name | Recorded in `data/manual/baseline_website_check.csv`. Top results only; a site that ranks poorly could still be missed. |
 | Restaurant-owned websites | Homepage plus up to 6 relevant subpages; Order buttons followed to identify platforms | robots.txt respected; blocked sites recorded (`http_403`), never worked around. Saved HTML is local only. JavaScript-only sites are under-read. |
 | Live browser re-check (Claude in Chrome) | 2026-11-26: the 26 "not found" signals for the research top 10, on rendered pages | A second automated method, not human verification. |
+| Anthropic Claude API (`claude-opus-5-5`) | Live tool only (`src/live/brief.py`): writes the rep brief and email from the rule-based signals plus up to 12,000 characters of page text. Structured output; every key fact must carry a quote, which code checks against the fetched pages. | Only public website text is sent. Each brief costs about 5 cents; the app caps briefs at 60 a day. A real quote doesn't guarantee the point built on it adds nothing (7 of 108 points went further than their quote in the 2026-11-28 eval). |
+| Streamlit Community Cloud | Hosts the live app | Requests come from cloud servers, which some restaurant sites don't answer (e.g. Uncle Fatih's); the app gives up after 45 s and says so. Nothing a visitor looks up is stored. |
 
 ## Deep-dive and verification sources
 

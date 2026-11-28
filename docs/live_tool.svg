@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="440" viewBox="0 0 960 440" role="img" aria-label="The live account-research tool reuses three parts of the Project 1 research: its fingerprint rules, its scoring model, and its reviewed labels. A lookup runs in six steps: paste a URL, read up to 7 pages, identify ordering by following Order buttons, score with the unchanged model, have Claude write a brief, then check every quote in code. The reviewed labels are used to measure the tool: 95% agreement on ordering setup across 103 sites, and 108 of 110 brief quotes verified.">
+<style>
+text{font-family:"Segoe UI",system-ui,-apple-system,sans-serif}
+.mono{font-family:ui-monospace,Consolas,monospace}
+.st rect.box{fill:#fff;stroke:#d8e0e5;stroke-width:1.5;animation:lit 12s infinite;animation-delay:var(--d,0s)}
+.n{font-size:11px;fill:#0b6b74}.t{font-size:14px;font-weight:650;fill:#14212b}
+.d{font-size:12px;fill:#566672}.g{font-size:11px;fill:#0b6b74}
+.p1 rect{fill:#eef2f4;stroke:#b9c6ce;stroke-width:1.2;stroke-dasharray:4 3}
+.p1 .t{font-size:13px}.lane-t{font-size:11px;fill:#566672;letter-spacing:.06em}
+.wire{fill:none;stroke:#566672;stroke-width:1.5;stroke-dasharray:5 5;animation:flow 1.2s linear infinite}
+.feed{fill:none;stroke:#8a9aa5;stroke-width:1.2;stroke-dasharray:2 4}
+.evl{fill:none;stroke:#8a5a00;stroke-width:1.5;stroke-dasharray:3 4}.evl-t{font-size:11px;fill:#8a5a00}
+.claude rect.box{fill:#fbf6ee}
+.out rect{fill:#e1f0f1;stroke:#0b6b74;stroke-width:1.5}.out text{font-size:13px;font-weight:600;fill:#0b6b74}
+.packet{fill:#0b6b74}.ah{fill:#566672}.ah2{fill:#8a5a00}.ah3{fill:#8a9aa5}
+@keyframes flow{to{stroke-dashoffset:-20}}
+@keyframes lit{0%,10%{stroke:#0b6b74;stroke-width:2.5}16%,100%{stroke:#d8e0e5;stroke-width:1.5}}
+@media (prefers-reduced-motion:reduce){.wire,.st rect.box{animation:none}.packet{display:none}}
+</style>
+<rect width="960" height="440" fill="#f6f8f9"/>
+<defs>
+  <marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0,0 L10,5 L0,10 z"/></marker>
+  <marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah2" d="M0,0 L10,5 L0,10 z"/></marker>
+  <marker id="a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah3" d="M0,0 L10,5 L0,10 z"/></marker>
+</defs>
+
+<!-- Project 1 assets the tool reuses -->
+<text class="lane-t mono" x="21" y="24">REUSED FROM PROJECT 1 (RESEARCH PIPELINE)</text>
+<g class="p1">
+  <rect x="333" y="34" width="138" height="54" rx="6"/>
+  <text class="t" x="347" y="56">Fingerprint rules</text><text class="g mono" x="347" y="76">29 platforms</text>
+  <rect x="489" y="34" width="138" height="54" rx="6"/>
+  <text class="t" x="503" y="56">Scoring model</text><text class="g mono" x="503" y="76">weights unchanged</text>
+  <rect x="801" y="34" width="138" height="54" rx="6"/>
+  <text class="t" x="815" y="56">Reviewed labels</text><text class="g mono" x="815" y="76">103 sites re-read</text>
+</g>
+<path class="feed" d="M402,88 V150" marker-end="url(#a3)"/>
+<path class="feed" d="M558,88 V150" marker-end="url(#a3)"/>
+
+<!-- Live lookup -->
+<text class="lane-t mono" x="21" y="140">ONE LOOKUP, ABOUT 5-30 SECONDS</text>
+<path id="route" d="M90,201 H870" fill="none" stroke="none"/>
+<circle class="packet" r="6"><animateMotion dur="12s" repeatCount="indefinite" calcMode="linear"><mpath href="#route"/></animateMotion></circle>
+<line class="wire" x1="159" y1="201" x2="175" y2="201" marker-end="url(#a1)"/>
+<line class="wire" x1="315" y1="201" x2="331" y2="201" marker-end="url(#a1)"/>
+<line class="wire" x1="471" y1="201" x2="487" y2="201" marker-end="url(#a1)"/>
+<line class="wire" x1="627" y1="201" x2="643" y2="201" marker-end="url(#a1)"/>
+<line class="wire" x1="783" y1="201" x2="799" y2="201" marker-end="url(#a1)"/>
+
+<g class="st"><rect class="box" x="21" y="152" width="138" height="98" rx="6"/>
+  <text class="n mono" x="35" y="172">01</text><text class="t" x="35" y="193">Paste a URL</text>
+  <text class="d" x="35" y="212">any restaurant</text><text class="g mono" x="35" y="236">or pick an example</text></g>
+<g class="st" style="--d:2s"><rect class="box" x="177" y="152" width="138" height="98" rx="6"/>
+  <text class="n mono" x="191" y="172">02</text><text class="t" x="191" y="193">Read the site</text>
+  <text class="d" x="191" y="212">up to 7 pages</text><text class="g mono" x="191" y="236">robots.txt, 45 s cap</text></g>
+<g class="st" style="--d:4s"><rect class="box" x="333" y="152" width="138" height="98" rx="6"/>
+  <text class="n mono" x="347" y="172">03</text><text class="t" x="347" y="193">Find the signals</text>
+  <text class="d" x="347" y="212">follow Order buttons</text><text class="g mono" x="347" y="236">status per signal</text></g>
+<g class="st" style="--d:6s"><rect class="box" x="489" y="152" width="138" height="98" rx="6"/>
+  <text class="n mono" x="503" y="172">04</text><text class="t" x="503" y="193">Score</text>
+  <text class="d" x="503" y="212">same model as P1</text><text class="g mono" x="503" y="236">unknowns neutral</text></g>
+<g class="st claude" style="--d:8s"><rect class="box" x="645" y="152" width="138" height="98" rx="6"/>
+  <text class="n mono" x="659" y="172">05</text><text class="t" x="659" y="193">Claude brief</text>
+  <text class="d" x="659" y="212">pitch, questions, email</text><text class="g mono" x="659" y="236">every fact quoted</text></g>
+<g class="st" style="--d:10s"><rect class="box" x="801" y="152" width="138" height="98" rx="6"/>
+  <text class="n mono" x="815" y="172">06</text><text class="t" x="815" y="193">Check quotes</text>
+  <text class="d" x="815" y="212">in code, word for word</text><text class="g mono" x="815" y="236">✓/✗ on every fact</text></g>
+
+<line class="wire" x1="870" y1="250" x2="870" y2="282" marker-end="url(#a1)"/>
+<g class="out"><rect x="690" y="284" width="249" height="38" rx="19"/>
+  <text x="814" y="308" text-anchor="middle">Rep brief + first-touch email</text></g>
+
+<!-- Evaluation loop -->
+<path class="evl" d="M870,88 V118 H950 V334 H402 V252" marker-end="url(#a2)"/>
+<text class="evl-t mono" x="21" y="352">MEASURED AGAINST PROJECT 1</text>
+<text class="d" x="21" y="374">Ordering setup: 56/59 agree (95%) · Platform: 44/51 (86%) · Delivery links: 103/103</text>
+<text class="d" x="21" y="394">Hand-checked facts: 18 right, 0 wrong, 4 "unknown" · Brief quotes: 108/110 verified (20 briefs)</text>
+<text class="g mono" x="21" y="420">python -m src.live.evaluate --signals | --briefs N</text>
+</svg>

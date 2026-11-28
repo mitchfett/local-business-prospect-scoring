@@ -1,12 +1,17 @@
 # Restaurant Prospect Intelligence: Metro Vancouver
 
-An AI-assisted research pipeline that finds independent restaurants and small restaurant groups in Metro Vancouver, reads their public websites for evidence of how they sell online, and ranks them as prospects for an integrated restaurant platform. The worked example is **Owner.com**.
+Two connected pieces of work, using **Owner.com** as the worked example:
 
-> This is an exploratory prioritisation model. It ranks prospects on observable evidence; it does not predict conversion.
+1. **The research** (Project 1): an AI-assisted pipeline that finds independent restaurants in Metro Vancouver, reads their websites for evidence of how they sell online, and ranks them as prospects. It also measures a random baseline of 100 licences, so the findings describe the market, not just a hand-picked list.
+2. **The tool** (Project 2): a live app a sales rep can use on any restaurant. It reuses the research pipeline's rules and scoring model unchanged, and it was tested against the research pipeline's reviewed labels.
+
+> The scoring is an exploratory prioritisation model. It ranks prospects on observable evidence; it does not predict conversion.
 
 ## The tool: restaurant account research
 
-The research pipeline is also a working app. Paste any restaurant's website and in about 20 seconds you get:
+![How the tool works: it reuses Project 1's fingerprint rules, scoring model and reviewed labels; a lookup reads the site, finds signals, scores, has Claude write a brief, and checks every quote](docs/live_tool.svg)
+
+Paste any restaurant's website and in about 5–30 seconds you get:
 
 1. **What it uses to sell online**: ordering platform (found by following its Order buttons), delivery apps, loyalty, email sign-up, app, location count, menu format and search basics. Each finding links to the page it came from and quotes the text.
 2. **An opportunity score** from the same model as the ranking below, unchanged.
@@ -44,7 +49,7 @@ On the 22 facts that were re-checked by hand in a live browser, the tool got **1
 
 \*Read by Claude, the coding assistant, not by a human reviewer. A real quote does not guarantee the point built on it adds nothing. For example, one brief named the founders when the quote didn't. So the app shows each quote next to its point, and the rep can see exactly what the site said. Full summary: `data/processed/eval_live_briefs.json`.
 
-## Results
+## Research results
 
 | Report | What it answers |
 |---|---|
@@ -61,7 +66,7 @@ On the 22 facts that were re-checked by hand in a live browser, the tool got **1
 - **Zero Owner customers** were found in about 110 readable sites.
 - The top prospect, Uncle Fatih's (12 locations), already has ordering through **Brygid, a Vancouver vendor**. The opening is retention (loyalty, email, app), not ordering.
 
-## How it works
+## How the research pipeline works
 
 ![Eight-step pipeline: find, screen, sample, find website, collect, extract, verify, score](docs/pipeline.svg)
 
