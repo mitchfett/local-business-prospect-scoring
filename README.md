@@ -9,6 +9,8 @@ Two connected pieces of work, using **Owner.com** as the worked example:
 
 ## The tool: restaurant account research
 
+![Demo: pick a restaurant, get its ordering setup, score, a quoted rep brief and a first-touch email](docs/demo.gif)
+
 ![How the tool works: it reuses Project 1's fingerprint rules, scoring model and reviewed labels; a lookup reads the site, finds signals, scores, has Claude write a brief, and checks every quote](docs/live_tool.svg)
 
 Paste any restaurant's website and in about 5–30 seconds you get:
