@@ -34,4 +34,5 @@ Most of this project is not specific to restaurants or to Owner.com. A GTM team 
 - Places API attributes (takeout, delivery, reservable) and opening hours.
 - Review volume and recency as a demand proxy (counts and dates, not stored review text).
 - PageSpeed Core Web Vitals beyond the single performance score.
+- Restaurant SEO checks (`src/extraction/seo.py`) adapt to any vertical by changing the schema.org types (e.g. `HealthAndBeautyBusiness`, `Dentist`) and the menu rule (e.g. a services or price list).
 - Weekly licence snapshots to catch openings, ownership changes and closures as they happen.

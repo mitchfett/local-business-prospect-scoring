@@ -14,13 +14,16 @@ An AI-assisted research pipeline that finds independent restaurants and small re
 
 **Headline findings**
 
-- **One in three in-scope Vancouver restaurants has no real website** (no listing, no site, a placeholder, or an ordering page standing in for one).
+- **About one in three in-scope Vancouver restaurants (23 of 74) has no real website**: only social, delivery-app or directory pages, a placeholder, or an ordering page standing in for one. Each "no website" was confirmed with a live search, because Google Places alone missed 9 of 23 sites.
 - **No ordering platform dominates.** 24 random restaurants with online ordering use 16 different platforms. The competition is fragmentation and doing nothing.
+- **Basic restaurant SEO is mostly undone.** Only 30 of 74 (41%) have their own site with a menu Google can read as text, and 3 in 4 readable sites have no structured restaurant data.
 - **Loyalty programs are almost absent** (4% of checkable sites), and only 25% capture email.
 - **Zero Owner customers** were found in about 110 readable sites.
 - The top prospect, Uncle Fatih's (12 locations), already has ordering through **Brygid, a Vancouver vendor**. The opening is retention (loyalty, email, app), not ordering.
 
 ## How it works
+
+![Eight-step pipeline: find, screen, sample, find website, collect, extract, verify, score](docs/pipeline.svg)
 
 ```
 Discovery ─► Screening ─► Sampling ─► Website lookup ─► Polite collection ─► Extraction ─► Verification ─► Scoring
@@ -69,6 +72,8 @@ python -m src.collection.lookup
 python -m src.collection.websites
 python -m src.collection.order_links
 python -m src.collection.pagespeed
+python -m src.collection.pagespeed --category seo   # Lighthouse SEO (descriptive, not scored)
+python -m src.extraction.seo                   # restaurant SEO checks on saved pages (descriptive, not scored)
 python -m src.extraction.digest                # then AI review -> data/raw/extraction/ai_review_v1.json
 python -m src.extraction.verify data/raw/extraction/ai_review_v1.json
 python -m src.scoring.build

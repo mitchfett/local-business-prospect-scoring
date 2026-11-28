@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="420" viewBox="0 0 960 420" role="img" aria-label="Eight-step pipeline: find businesses from licence feeds and Google, screen out chains, sample 78 targeted and 100 random, find each website, collect pages within robots.txt, extract signals with fingerprints and AI, verify with a live re-check, then score with weights fixed in advance. Verification corrections loop back into extraction. The output is a ranked prospect list and a market baseline.">
+          <style>
+text{font-family:"Segoe UI",system-ui,-apple-system,sans-serif}
+.st rect.box{fill:#fff;stroke:#d8e0e5;stroke-width:1.5;animation:lit 16s infinite;animation-delay:var(--d,0s)}
+.st .n,.g,.loop-t,.lane-t{font-family:ui-monospace,Consolas,monospace}
+.st .n{font-size:11px;fill:#0b6b74}.st .t{font-size:15px;font-weight:650;fill:#14212b}
+.st .d{font-size:12.5px;fill:#566672}.st .g{font-size:11.5px;fill:#0b6b74}
+.wire{fill:none;stroke:#566672;stroke-width:1.5;stroke-dasharray:5 5;animation:flow 1.2s linear infinite}
+.loop{fill:none;stroke:#8a5a00;stroke-width:1.5;stroke-dasharray:3 4}.loop-t{font-size:11px;fill:#8a5a00}
+.lane-t{font-size:11px;fill:#566672}.out rect{fill:#e1f0f1;stroke:#0b6b74;stroke-width:1.5}
+.out text{font-size:13px;font-weight:600;fill:#0b6b74}.packet{fill:#0b6b74}.ah{fill:#566672}.ah-loop{fill:#8a5a00}
+@keyframes flow{to{stroke-dashoffset:-20}}
+@keyframes lit{0%,7%{stroke:#0b6b74;stroke-width:2.5}12%,100%{stroke:#d8e0e5;stroke-width:1.5}}
+@media (prefers-reduced-motion:reduce){.wire,.st rect.box{animation:none}.packet{display:none}}
+</style><rect width="960" height="420" fill="#f6f8f9"/><defs>
+            <marker id="arw" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0,0 L10,5 L0,10 z"/></marker>
+            <marker id="arw-loop" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah-loop" d="M0,0 L10,5 L0,10 z"/></marker>
+          </defs>
+
+          <path id="route" d="M120,78 H840 V178 H120 V278 H840 V392" fill="none" stroke="none"/>
+          <circle class="packet" r="6">
+            <animateMotion dur="16s" repeatCount="indefinite" calcMode="linear" keyTimes="0;0.125;0.25;0.375;0.5;0.625;0.75;0.875;1" keyPoints="0;0.0963;0.1926;0.2889;0.6581;0.7544;0.8507;0.9470;1"><mpath href="#route"/></animateMotion>
+          </circle>
+
+          <g>
+            <line class="wire" x1="221" y1="78" x2="257" y2="78" marker-end="url(#arw)"/>
+            <line class="wire" x1="461" y1="78" x2="497" y2="78" marker-end="url(#arw)"/>
+            <line class="wire" x1="701" y1="78" x2="737" y2="78" marker-end="url(#arw)"/>
+            <path class="wire" d="M840,127 V178 H120 V226" marker-end="url(#arw)"/>
+            <line class="wire" x1="221" y1="278" x2="257" y2="278" marker-end="url(#arw)"/>
+            <line class="wire" x1="461" y1="278" x2="497" y2="278" marker-end="url(#arw)"/>
+            <line class="wire" x1="701" y1="278" x2="737" y2="278" marker-end="url(#arw)"/>
+            <line class="wire" x1="840" y1="327" x2="840" y2="370" marker-end="url(#arw)"/>
+            <text class="lane-t" x="480" y="170" text-anchor="middle">178 businesses: 78 targeted + 100 random baseline</text>
+          </g>
+
+          <g>
+            <path class="loop" d="M600,327 V394 H360 V330" marker-end="url(#arw-loop)"/>
+            <text class="loop-t" x="480" y="386" text-anchor="middle">corrections re-applied on rebuild</text>
+          </g>
+
+          <g class="st"><rect class="box" x="20" y="30" width="200" height="96" rx="6"/>
+            <text class="n" x="36" y="52">01</text><text class="t" x="36" y="74">Find businesses</text>
+            <text class="d" x="36" y="94">9 licence feeds + Google</text><text class="g" x="36" y="114">3,015 Vancouver licences</text></g>
+          <g class="st" style="--d:2s"><rect class="box" x="260" y="30" width="200" height="96" rx="6"/>
+            <text class="n" x="276" y="52">02</text><text class="t" x="276" y="74">Screen</text>
+            <text class="d" x="276" y="94">chains, closed, non-food</text><text class="g" x="276" y="114">every exclusion logged</text></g>
+          <g class="st" style="--d:4s"><rect class="box" x="500" y="30" width="200" height="96" rx="6"/>
+            <text class="n" x="516" y="52">03</text><text class="t" x="516" y="74">Sample</text>
+            <text class="d" x="516" y="94">targeted + random lanes</text><text class="g" x="516" y="114">fixed seed, no redraws</text></g>
+          <g class="st" style="--d:6s"><rect class="box" x="740" y="30" width="200" height="96" rx="6"/>
+            <text class="n" x="756" y="52">04</text><text class="t" x="756" y="74">Find each website</text>
+            <text class="d" x="756" y="94">licence → Google listing</text><text class="g" x="756" y="114">gaps re-checked live</text></g>
+          <g class="st" style="--d:8s"><rect class="box" x="20" y="230" width="200" height="96" rx="6"/>
+            <text class="n" x="36" y="252">05</text><text class="t" x="36" y="274">Collect pages</text>
+            <text class="d" x="36" y="294">up to 7 pages per site</text><text class="g" x="36" y="314">robots.txt respected</text></g>
+          <g class="st" style="--d:10s"><rect class="box" x="260" y="230" width="200" height="96" rx="6"/>
+            <text class="n" x="276" y="252">06</text><text class="t" x="276" y="274">Extract signals</text>
+            <text class="d" x="276" y="294">fingerprints + AI reading</text><text class="g" x="276" y="314">128/128 quotes verified</text></g>
+          <g class="st" style="--d:12s"><rect class="box" x="500" y="230" width="200" height="96" rx="6"/>
+            <text class="n" x="516" y="252">07</text><text class="t" x="516" y="274">Verify</text>
+            <text class="d" x="516" y="294">live browser re-check</text><text class="g" x="516" y="314">22 of 24 held up</text></g>
+          <g class="st" style="--d:14s"><rect class="box" x="740" y="230" width="200" height="96" rx="6"/>
+            <text class="n" x="756" y="252">08</text><text class="t" x="756" y="274">Score &amp; rank</text>
+            <text class="d" x="756" y="294">weights fixed first</text><text class="g" x="756" y="314">±10-pt sensitivity test</text></g>
+
+          <g class="out"><rect x="700" y="372" width="240" height="38" rx="19"/>
+            <text x="820" y="396" text-anchor="middle">Ranked prospects + baseline</text></g>
+        </svg>

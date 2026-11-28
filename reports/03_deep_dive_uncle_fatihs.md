@@ -20,6 +20,7 @@ Uncle Fatih's is a 12-location, company-operated Vancouver pizza brand that alre
 | Gift cards | In store, reloadable, redeemable online | Own site (catering FAQ) |
 | Catering | By email only | "please email us at catering@…" |
 | Mobile PageSpeed | 62 / 100 | Google PageSpeed Insights (Lighthouse 13.6, mobile) |
+| Search basics | Menu is readable HTML text; **no structured restaurant data** (schema.org); no H1 heading on the homepage; no per-location pages found on the main site (each location lives on its Brygid ordering sub-site) | Saved pages, `src/extraction/seo.py` (5 pages checked). Lighthouse SEO 100 / 100, which shows the generic basics are fine; the gaps are restaurant-specific. |
 | Customer-experience (reviews) | Not assessed | Deferred: Google review content cannot be stored under Places API terms |
 
 ## The incumbent: Brygid
@@ -38,7 +39,7 @@ From Brygid's own website ([brygid.com](https://brygid.com/), [features](https:/
 | Need | Uncle Fatih's today (Brygid) | Owner (per [owner.com/ca/pricing](https://www.owner.com/ca/pricing)) |
 |---|---|---|
 | Direct online ordering | Yes, 12 separate per-location sites | Yes, included |
-| Website / SEO | Own brand site + 12 separate ordering sub-sites; PageSpeed 62 | AI-optimized website + automated SEO pages, included |
+| Website / SEO | Own brand site + 12 separate ordering sub-sites; no structured data or location pages for "pizza near me" searches; PageSpeed 62 | AI-optimized website + automated SEO pages, included |
 | Loyalty | **None visible** (Brygid offers partner integrations; none in use on the site) | Included in every plan |
 | Email marketing | **No sign-up anywhere** | Automated email campaigns included (SMS not yet in Canada) |
 | Branded mobile app | **None** | Included |

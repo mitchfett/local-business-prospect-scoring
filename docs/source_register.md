@@ -50,7 +50,8 @@ Not available as licence data (covered by Google discovery only): Port Coquitlam
 | Source | Use | Limits |
 |---|---|---|
 | Google Places API (New) | Discovery (free IDs-only Text Search), screening (Details Pro), website lookup (Details Enterprise). Separate Cloud project; key restricted to Places API (New) + PageSpeed Insights. November 2026 usage: 398 IDs-only searches, 3,409 Pro, 188 Enterprise calls. | Content cached in `google_cache` and purged after 30 days; never committed or published. `websiteUri` is used only to reach the restaurant's own site. |
-| PageSpeed Insights API | Mobile Lighthouse performance score per collected site | One run per site, so scores vary between runs. Low weight in the model. |
+| PageSpeed Insights API | Mobile Lighthouse performance score per collected site; Lighthouse SEO score and failed audits (`--category seo`, 2026-11-27) | One run per site, so scores vary between runs. Performance has low weight in the model; SEO is descriptive only. |
+| Live Google web search (Claude in Chrome) | 2026-11-27: re-check of the 23 baseline restaurants with no Google match or no website on their listing; searched by trade name and address only, never by a licensee's personal name | Recorded in `data/manual/baseline_website_check.csv`. Top results only; a site that ranks poorly could still be missed. |
 | Restaurant-owned websites | Homepage plus up to 6 relevant subpages; Order buttons followed to identify platforms | robots.txt respected; blocked sites recorded (`http_403`), never worked around. Saved HTML is local only. JavaScript-only sites are under-read. |
 | Live browser re-check (Claude in Chrome) | 2026-11-26: the 26 "not found" signals for the research top 10, on rendered pages | A second automated method, not human verification. |
 

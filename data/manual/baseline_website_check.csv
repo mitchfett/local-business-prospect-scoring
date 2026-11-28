@@ -1,0 +1,24 @@
+member_id,trade_name,verdict,evidence,method,recorded
+173,Sodam,own_website,sodamcanada.ca (new opening; Google match failed),live Google search (trade name + address),2026-11-27
+164,Boketto Tea Bar,own_website,bokettoteabar.com,live Google search (trade name + address),2026-11-27
+82,Heritage Asian Eatery,own_website,heritageasianeatery.com,live Google search (trade name + address),2026-11-27
+94,Linh Noodle Bar,own_website,linhnoodlebar.com,live Google search (trade name + address),2026-11-27
+101,Charoen Krung (licensed as Ruay Everyday Restaurant Ltd),own_website,charoenkrung.ca,live Google search (trade name + address),2026-11-27
+97,The Shameful Tiki Room,own_website,shamefultikiroom.com,live Google search (trade name + address),2026-11-27
+162,Crab Hot Lau,own_website,crabhotlau.ca (ordering via gosnappy.io),live Google search (trade name + address),2026-11-27
+175,Cafe Du Soleil,own_website,cafedusoleilbistro.com,live Google search (trade name + address),2026-11-27
+118,Obanhmi Signature Sandwich,own_website,obanhmi.ca,live Google search (trade name + address),2026-11-27
+161,Fresh Grill Canada,none_found,Only directory listings,live Google search (trade name + address),2026-11-27
+79,Koala Tea,none_found,Only directory listings,live Google search (trade name + address),2026-11-27
+106,Sushi Flamingo,none_found,Delivery apps (Uber Eats/Skip/DoorDash/Fantuan) and Instagram only,live Google search (trade name + address),2026-11-27
+139,Hoi An Cafe,none_found,Facebook/Instagram/DoorDash and review sites only,live Google search (trade name + address),2026-11-27
+157,Bun & Beans Cafe,none_found,Uber Eats and Instagram only,live Google search (trade name + address),2026-11-27
+109,Bibiko (now Dolsot),none_found,Ritual/Uber Eats and review sites only; renamed,live Google search (trade name + address),2026-11-27
+121,Cafe Tica,none_found,Only directory listings,live Google search (trade name + address),2026-11-27
+98,Kim Chau Deli,none_found,Review sites and Instagram only,live Google search (trade name + address),2026-11-27
+165,Nin Nin Ramen House,none_found,Uber Eats and Instagram only,live Google search (trade name + address),2026-11-27
+124,Crossroads Cafe,none_found,Facebook and directory listings only,live Google search (trade name + address),2026-11-27
+87,Kim Phung Restaurant,none_found,DoorDash Storefront (order.online) and Facebook only,live Google search (trade name + address),2026-11-27
+136,Jude,none_found,Instagram only (coffee pop-up),live Google search (trade name + address),2026-11-27
+147,Steve's Poke Bar (licensed as AZ Restaurants (Yaletown) Inc),none_found,DoorDash Storefront + TapMango rewards; stevespokebar.com did not load,live Google search (address) + direct visit,2026-11-27
+116,City View Enterprises Inc,could_not_determine,Trading name not identifiable from licence address (336 E Hastings),live Google search (address),2026-11-27
