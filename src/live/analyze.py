@@ -170,7 +170,21 @@ class LiveSession(PoliteSession):
         if left <= 1:
             raise TimeoutError("time budget used up")
         kwargs["timeout"] = min(kwargs.get("timeout") or self.per_request, self.per_request, left)
-        return super().request(*args, **kwargs)
+        kwargs["stream"] = True      # read the body ourselves, so a slow or endless response can't run past the limit
+        r = super().request(*args, **kwargs)
+        stop = time.monotonic() + min(self.per_request, left)
+        body = bytearray()
+        try:
+            for chunk in r.iter_content(65536):
+                body += chunk
+                if len(body) > self.MAX_BYTES or time.monotonic() > stop:
+                    break
+        finally:
+            r.close()
+        r._content = bytes(body)
+        return r
+
+    MAX_BYTES = 3_000_000
 
 
 def analyze(url: str, run_pagespeed: bool = False, session: PoliteSession | None = None) -> tuple[Report, list[Page]]:
