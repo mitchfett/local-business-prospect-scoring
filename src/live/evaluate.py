@@ -210,7 +210,8 @@ def run_briefs(n: int, seed: int) -> dict:
         rows.append({"member_id": s["member_id"], "points_verified": chk["points_verified"],
                      "points_total": chk["points_total"], "location_correct": loc_ok,
                      "absence_as_fact": bool(ABSENCE_AS_FACT.search(b["email_body"] + " " + b["summary"])),
-                     "email_words": len(b["email_body"].split()), "usage": out["usage"]})
+                     "email_words": len(b["email_body"].split()), "usage": out["usage"],
+                     "brief": b, "checks": chk})
         cost_in += out["usage"]["input_tokens"]
         cost_out += out["usage"]["output_tokens"]
         print(f"  {s['member_id']:>3} points {chk['points_verified']}/{chk['points_total']} loc_ok={loc_ok}", flush=True)

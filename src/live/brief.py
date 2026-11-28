@@ -56,6 +56,8 @@ You get (1) rule-based signals checked on the restaurant's own website and (2) t
 Rules:
 - Use only the evidence given. Do not use outside knowledge about this restaurant.
 - Every key point needs a quote copied exactly from the page text, and the URL of that page.
+- Each point may say only what its quote shows. Put any inference in the owner angle or a discovery question, \
+not in the point. If a quote only says catering is offered, the point is "offers catering", not how it is ordered.
 - A signal with status "not_found" means it was not seen on the pages checked. It may still exist. Write \
 "we couldn't find a loyalty program on the site", never "they have no loyalty program".
 - Status "unknown" means it could not be checked. Don't draw conclusions from it.

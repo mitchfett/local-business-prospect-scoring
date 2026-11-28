@@ -1,0 +1,28 @@
+{
+ "run_at": "2026-11-28T06:31:36+00:00",
+ "briefs": 20,
+ "errors": 0,
+ "key_points_with_verified_quote": "108/110",
+ "location_count_correct": {
+  "None": 18,
+  "True": 2
+ },
+ "absence_stated_as_fact": 0,
+ "median_email_words": 106,
+ "tokens": {
+  "input": 77048,
+  "output": 37329
+ },
+ "approx_cost_usd": 1.055,
+ "review_by_claude": {
+  "note": "Read by Claude (the coding assistant), not a human reviewer.",
+  "verified_points_that_say_more_than_their_quote": "7/108",
+  "examples": [
+   "named the founders when the quote did not",
+   "named three regional cuisines when the quote said 'three great traditions'",
+   "said 'closed Sundays' when the quote listed lunch hours only"
+  ],
+  "emails_with_claims_about_owner_beyond_listed_products": "2/20 (called Owner ordering 'commission-free')",
+  "emails_stating_absence_as_fact": "0/20"
+ }
+}

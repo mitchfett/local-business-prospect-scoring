@@ -28,7 +28,19 @@ python -m src.live.analyze https://www.unclefatih.com     # same checks from the
 | Email sign-up | 87 / 90 |
 | Location count, where Project 1 verified one | 7 / 13 found, all 7 exact |
 
-On the 22 facts that were re-checked by hand in a live browser, the tool got **18 right, 0 wrong, and returned "unknown" for 4** (two sites whose homepages are drawn by JavaScript; it says so rather than guessing). The tool shares its rules with Project 1, so the agreement table mainly shows the rules reproduce on live sites; the hand-checked facts are the accuracy test. Brief grounding is measured by `--briefs` (see `data/processed/eval_live_briefs.json`).
+On the 22 facts that were re-checked by hand in a live browser, the tool got **18 right, 0 wrong, and returned "unknown" for 4** (two sites whose homepages are drawn by JavaScript; it says so rather than guessing). The tool shares its rules with Project 1, so the agreement table mainly shows the rules reproduce on live sites; the hand-checked facts are the accuracy test.
+
+**Rep briefs** (`python -m src.live.evaluate --briefs 20`, 20 named restaurants, 2026-11-28, about 5 cents each):
+
+| Check | Result |
+|---|---:|
+| Key facts whose quote was found word for word on the site (checked by code) | 108 / 110 |
+| Location count correct, where Project 1 verified one | 2 / 2 |
+| Emails stating a missing feature as fact ("you don't have…") | 0 / 20 |
+| Verified facts that say more than their quote* | 7 / 108 |
+| Emails making claims about Owner beyond its listed products* | 2 / 20 |
+
+\*Read by Claude, the coding assistant, not by a human reviewer. A real quote does not guarantee the point built on it adds nothing. For example, one brief named the founders when the quote didn't. So the app shows each quote next to its point, and the rep can see exactly what the site said. Full summary: `data/processed/eval_live_briefs.json`.
 
 ## Results
 

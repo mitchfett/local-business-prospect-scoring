@@ -196,3 +196,7 @@ Code and method: [{REPO.split('/')[-1]}]({REPO}).""")
         st.markdown(f"**Brief grounding:** {brief_eval['key_points_with_verified_quote']} key facts had their quote "
                     f"found word for word; absence stated as fact in {brief_eval['absence_stated_as_fact']} of "
                     f"{brief_eval['briefs']} briefs.")
+        rv = brief_eval.get("review_by_claude")
+        if rv:
+            st.caption(f"On a read-through (by Claude, not a human), {rv['verified_points_that_say_more_than_their_quote']} "
+                       "verified facts said more than their quote, so check the quote shown under each fact.")
