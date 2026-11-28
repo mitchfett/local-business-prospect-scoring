@@ -59,6 +59,11 @@ def check_site(folder) -> dict | None:
             pages.append((p, BeautifulSoup(f.read_text(encoding="utf-8", errors="replace"), "html.parser")))
     if not pages:
         return None
+    return {"member_id": s["member_id"], **check_pages(s.get("final_url", ""), pages)}
+
+
+def check_pages(final_url: str, pages: list) -> dict:
+    """Core checks. pages: [(info, soup)] where info has 'url' and 'text_chars'; the homepage comes first."""
     home = pages[0][1]
 
     schema_types: set[str] = set()
@@ -73,10 +78,11 @@ def check_site(folder) -> dict | None:
     # Menu format. "html" = a readable text menu: a saved menu page (or the homepage) carrying at least 5 prices,
     # or a saved menu page with substantial text. A saved menu page that is thin is probably an image or a
     # script-loaded widget, which Google reads poorly.
-    site_host = urlparse(s.get("final_url", "")).hostname or ""
+    site_host = urlparse(final_url).hostname or ""
     menu_pages = [(p, soup) for p, soup in pages
                   if MENU_WORD.search(p["url"]) or MENU_WORD.search(soup.title.get_text() if soup.title else "")]
-    html_menu = any(len(PRICE.findall(soup.get_text(" "))) >= 5 for _, soup in menu_pages + pages[:1]) or         any((p.get("text_chars") or 0) >= RICH_MENU_CHARS for p, _ in menu_pages)
+    html_menu = (any(len(PRICE.findall(soup.get_text(" "))) >= 5 for _, soup in menu_pages + pages[:1])
+                 or any((p.get("text_chars") or 0) >= RICH_MENU_CHARS for p, _ in menu_pages))
     menu_links = [urljoin(p["url"], a.get("href", "")) for p, soup in pages for a in soup.find_all("a", href=True)
                   if MENU_WORD.search(a.get("href", "") + " " + a.get_text(" ", strip=True))]
     pdf_menu = any(".pdf" in h.lower() for h in menu_links)
@@ -98,8 +104,7 @@ def check_site(folder) -> dict | None:
     title = (home.title.get_text(strip=True) if home.title else "") or ""
     desc = home.find("meta", attrs={"name": re.compile("^description$", re.I)})
     return {
-        "member_id": s["member_id"],
-        "host": urlparse(s.get("final_url", "")).hostname,
+        "host": urlparse(final_url).hostname,
         "pages_checked": len(pages),
         "food_schema": food_schema,
         "has_food_schema": bool(food_schema),

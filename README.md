@@ -4,6 +4,32 @@ An AI-assisted research pipeline that finds independent restaurants and small re
 
 > This is an exploratory prioritisation model. It ranks prospects on observable evidence; it does not predict conversion.
 
+## The tool: restaurant account research
+
+The research pipeline is also a working app. Paste any restaurant's website and in about 20 seconds you get:
+
+1. **What it uses to sell online**: ordering platform (found by following its Order buttons), delivery apps, loyalty, email sign-up, app, location count, menu format and search basics. Each finding links to the page it came from and quotes the text.
+2. **An opportunity score** from the same model as the ranking below, unchanged.
+3. **A rep brief and first-touch email** written by Claude. Every fact must quote the page, and the code checks each quote word for word before showing it.
+
+```
+streamlit run app/streamlit_app.py        # rep brief needs ANTHROPIC_API_KEY
+python -m src.live.analyze https://www.unclefatih.com     # same checks from the command line
+```
+
+**How well it works** (`python -m src.live.evaluate --signals`, 103 restaurants from the Project 1 sample, re-read live on 2026-11-28):
+
+| Signal | Agrees with Project 1's reviewed labels |
+|---|---:|
+| Ordering setup (direct / delivery apps only / none) | 56 / 59 (95%) |
+| Ordering platform | 44 / 51 (86%) |
+| Delivery-app links | 103 / 103 |
+| Loyalty program | 88 / 89 |
+| Email sign-up | 87 / 90 |
+| Location count, where Project 1 verified one | 7 / 13 found, all 7 exact |
+
+On the 22 facts that were re-checked by hand in a live browser, the tool got **18 right, 0 wrong, and returned "unknown" for 4** (two sites whose homepages are drawn by JavaScript; it says so rather than guessing). The tool shares its rules with Project 1, so the agreement table mainly shows the rules reproduce on live sites; the hand-checked facts are the accuracy test. Brief grounding is measured by `--briefs` (see `data/processed/eval_live_briefs.json`).
+
 ## Results
 
 | Report | What it answers |

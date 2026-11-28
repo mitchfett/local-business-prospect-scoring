@@ -1,0 +1,69 @@
+{
+ "run_at": "2026-11-28T05:09:14+00:00",
+ "sites": 103,
+ "status": {
+  "ok": 103
+ },
+ "median_seconds": 3.2,
+ "agreement_with_project1_labels": {
+  "ordering": {
+   "compared": 59,
+   "agree": 56,
+   "rate": 0.949,
+   "disagreements": {
+    "live=none|ref=direct": 2,
+    "live=marketplace|ref=direct": 1
+   }
+  },
+  "platform": {
+   "compared": 51,
+   "agree": 44,
+   "rate": 0.863,
+   "disagreements": {
+    "live=gosnappy|ref=app_unidentified": 1,
+    "live=None|ref=toast": 1,
+    "live=None|ref=shopify": 1,
+    "live=zomi|ref=lightspeed": 1,
+    "live=None|ref=qooway": 1,
+    "live=None|ref=heyeats": 1
+   }
+  },
+  "marketplace": {
+   "compared": 103,
+   "agree": 103,
+   "rate": 1.0,
+   "disagreements": {}
+  },
+  "loyalty": {
+   "compared": 89,
+   "agree": 88,
+   "rate": 0.989,
+   "disagreements": {
+    "live=False|ref=True": 1
+   }
+  },
+  "email": {
+   "compared": 90,
+   "agree": 87,
+   "rate": 0.967,
+   "disagreements": {
+    "live=False|ref=True": 3
+   }
+  },
+  "locations": {
+   "compared": 13,
+   "agree": 7,
+   "rate": 0.538,
+   "disagreements": {
+    "live=None|ref=2": 4,
+    "live=None|ref=4": 1,
+    "live=None|ref=3": 1
+   }
+  }
+ },
+ "hand_checked_subset": {
+  "correct": 18,
+  "unknown": 4
+ },
+ "caveat": "Reference labels were collected 2026-11-25/27; sites may have changed since. The live tool shares its rules with Project 1, so agreement mainly shows the rules reproduce; the hand-checked subset (facts re-checked in a live browser) is the accuracy test."
+}
