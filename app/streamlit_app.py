@@ -167,7 +167,7 @@ if go:
                 for e in s.evidence[:3]:
                     st.write(f"[{e['url']}]({e['url']})")
                     if e.get("detail"):
-                        st.code(e["detail"], language=None)
+                        st.code(e["detail"], language=None, wrap_lines=True)
             else:
                 st.write(f"Checked {len(rep.pages)} pages; nothing matched." if s.status != "unknown"
                          else "Couldn't be checked on this site.")
@@ -189,7 +189,7 @@ if go:
             st.markdown(f"- {q}")
         st.subheader("First-touch email")
         st.text_input("Subject", b["email_subject"], key="subj")
-        st.code(b["email_body"], language=None)
+        st.code(b["email_body"], language=None, wrap_lines=True)
         st.caption(f"Written by {brief['model']}. Review before sending.")
     elif not has_key:
         st.info("The rep brief and email need an Anthropic API key. Run locally with `ANTHROPIC_API_KEY` set.")
