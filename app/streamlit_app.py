@@ -9,6 +9,7 @@ import json
 import os
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor, TimeoutError as FutureTimeout
 from datetime import date
 from pathlib import Path
 
@@ -22,6 +23,7 @@ from src.live.score import live_score  # noqa: E402
 
 REPO = "https://github.com/mitchfett/local-business-prospect-scoring"
 SESSION_LIMIT = 5          # lookups per visitor session
+HARD_LIMIT_S = 45         # wall-clock cap on reading a site, whatever stalls
 DAILY_BRIEF_LIMIT = 60     # Claude briefs per day across all visitors (protects the API budget)
 EXAMPLES = {"Uncle Fatih's Pizza": "https://www.unclefatih.com", "Pizza Garden": "https://www.pizzagarden.ca",
             "Ong Ba": "https://ongba.ca"}
@@ -89,7 +91,16 @@ if go:
     t0 = time.monotonic()
     with st.status("Researching...", expanded=True) as status:
         st.write("Reading the site (robots.txt respected, up to 7 pages)...")
-        rep, pages = analyze(url, run_pagespeed=with_speed)
+        pool = ThreadPoolExecutor(max_workers=1)
+        try:
+            rep, pages = pool.submit(analyze, url, with_speed).result(timeout=HARD_LIMIT_S + (35 if with_speed else 0))
+        except FutureTimeout:
+            status.update(label="Couldn't read this site", state="error")
+            st.error("The site didn't respond to us in time. Some sites are slow or don't answer requests from "
+                     "cloud servers; try again, or try another restaurant.")
+            st.stop()
+        finally:
+            pool.shutdown(wait=False)
         if rep.status != "ok":
             status.update(label="Couldn't read this site", state="error")
             msg = {"robots_disallowed": "The site's robots.txt asks automated tools not to read it, so we didn't.",
