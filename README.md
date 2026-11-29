@@ -5,6 +5,8 @@ Two connected pieces of work, using **Owner.com** as the worked example:
 1. **The research** (Project 1): an AI-assisted pipeline that finds independent restaurants in Metro Vancouver, reads their websites for evidence of how they sell online, and ranks them as prospects. It also measures a random baseline of 100 licences, so the findings describe the market, not just a hand-picked list.
 2. **The tool** (Project 2): a live app a sales rep can use on any restaurant. It reuses the research pipeline's rules and scoring model unchanged, and it was tested against the research pipeline's reviewed labels.
 
+Follow-up, **Project 3: [Restaurant Guest Retention](https://github.com/mitchfett/restaurant-guest-retention)**: the retention gap this research points to, measured from the inside with a real pizzeria's Toast POS data (SQL; published as percentages only).
+
 > The scoring is an exploratory prioritisation model. It ranks prospects on observable evidence; it does not predict conversion.
 
 ## The tool: restaurant account research
@@ -66,7 +68,7 @@ On the 22 facts that were re-checked by hand in a live browser, the tool got **1
 - **Basic restaurant SEO is mostly undone.** Only 30 of 74 (41%) have their own site with a menu Google can read as text, and 3 in 4 readable sites have no structured restaurant data.
 - **Loyalty programs are almost absent** (4% of checkable sites), and only 25% capture email.
 - **Zero Owner customers** were found in about 110 readable sites.
-- The top prospect, Uncle Fatih's (12 locations), already has ordering through **Brygid, a Vancouver vendor**. The opening is retention (loyalty, email, app), not ordering.
+- The top prospect, Uncle Fatih's (12 locations), already has ordering through **Brygid, a Vancouver vendor**. The opening is retention (loyalty, email, app), not ordering. [Project 3](https://github.com/mitchfett/restaurant-guest-retention) measures that gap in a real restaurant's POS data.
 
 ## How the research pipeline works
 
