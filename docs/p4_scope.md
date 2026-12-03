@@ -31,8 +31,9 @@ What this needs to show a GTM engineering hiring manager:
 Railway (Python service, this repo)
  ├─ weekly cron: licence feeds → new openings → screen → find domain → analyze → score → HubSpot upsert
  ├─ weekly cron: rescore companies already in HubSpot → if a signal changed, create a task for the rep
+ ├─ hourly: companies a person gave a website (status needs_website, domain now set) → analyze
  └─ POST /analyze  (API-key auth)  ← Clay HTTP column during the trial; anyone else's tool after
-HubSpot (free CRM, private app token) = system of record
+HubSpot (free CRM, service key) = system of record
  └─ companies with custom properties: fit score, tier, confidence, ordering platform, loyalty / email / app found,
     evidence URLs, licence id, model version, last analyzed; brief attached as a note for High tier
 Outcomes: outcome property on the company → weekly export → SQL: does the score predict replies and meetings?
@@ -45,15 +46,16 @@ Outcomes: outcome property on the company → weekly export → SQL: does the sc
 1. **Clay's HTTP API column, webhooks and HubSpot sync need the Growth plan** (about US$495/mo per third-party pricing reviews; check clay.com/pricing). The 14-day trial reportedly includes them. So the pipeline must work without Clay, with Clay as a time-boxed demo: Clay table → `/analyze` → find the decision-maker → HubSpot. Start the trial only once phases 1–3 work.
 2. **Google Places data can't live in the CRM.** P1's rule: Google content is cached for at most 30 days and never published or stored long-term. A HubSpot record is long-term storage. So company identity comes from licence data, and the website domain must come from a non-Google source. **This is the open design question; see below.**
 3. **Private data.** Licence "name" fields are sometimes a person's name. CRM contacts hold personal details. Both stay in a private HubSpot account; screenshots and the repo show company-level data only.
-4. **HubSpot limits** (developers.hubspot.com usage guidelines): private apps on Free/Starter get 100 requests per 10 seconds and 250k per day. Batch upserts keep a weekly run far under that. Free-tier custom-property limits still need checking before the property list is final.
+4. **HubSpot limits** (developers.hubspot.com usage guidelines): 100 requests per 10 seconds and 250k per day on Free/Starter. A weekly run is far under that. Companies allow 1,000 custom properties (checked via the limits API); the sync uses 10.
+5. **HubSpot auth is a service key.** HubSpot no longer lets new accounts create private apps. Service keys can't receive webhooks, so "a person adds a website in HubSpot" is picked up by an hourly poll, not a webhook. Simpler, and no public callback endpoint.
 
 ## Phases
 
 | # | Phase | Done when | Est. |
 |---|---|---|---|
 | 0 | Accounts | HubSpot free CRM with a private-app token in `.env`; Railway account; decisions below made | you, ~1 hr |
-| 1 | Analyzer API | `POST /analyze` returns signals + score + evidence; API key; rate limit; tests; runs locally | 1 day |
-| 2 | HubSpot sync | Property setup script that's safe to re-run; upsert keyed on domain (falling back to licence id); dry-run mode; sync log table; tests against recorded HubSpot responses | 2 days |
+| 1 | Analyzer API | **Done 2026-12-03.** `POST /analyze` returns signals + score + evidence; API key; rate limit; tests; runs locally | 1 day |
+| 2 | HubSpot sync | **Done 2026-12-03.** `src/gtm/`: property setup safe to re-run, unique `ra_sync_key` read directly (search index lags writes by seconds; the first live run made a duplicate this way, now a regression test), hand-made companies adopted, only changed fields sent, dry run, `sync_log` | 2 days |
 | 3 | Scheduled pipeline | Weekly job on Railway: new licences → HubSpot. First real run synced and reviewed | 2 days |
 | 4 | Rescore + alerts | Weekly rescore of HubSpot companies; a signal change creates a task with the before/after evidence; High tier gets a brief note | 1–2 days |
 | 5 | Clay demo (trial) | Clay table calling `/analyze`, then decision-maker lookup, pushed to HubSpot; 90-second GIF | 1 day inside the trial |
@@ -75,8 +77,8 @@ Total: roughly 8–10 working days.
    - Owner-style outreach only as a demo: no real outcomes, and the loop becomes a template.
 
    Recommendation: decide before phase 6. Without real outcomes, the README must say the loop is built but not yet validated.
-3. **Repo:** keep P4 in this repo (it reuses `src/live` and `src/licences`) as `src/gtm/` + `api/`. Recommended.
-4. **HubSpot account type:** a standard free CRM account, not a developer test account. Test accounts can't sync with standard accounts and expire after 90 days without API calls.
+3. ~~Repo~~ Decided: this repo, `src/gtm/` + `api/`.
+4. ~~HubSpot account type~~ Decided: standard free CRM account with a service key.
 
 ## Risks
 
