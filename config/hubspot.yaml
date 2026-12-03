@@ -1,0 +1,64 @@
+# HubSpot company properties written by the analyzer sync (src/gtm/).
+# Standard fields carry what they can (name, domain, city, description); custom properties carry the rest.
+# Limits checked 2026-12-03 via /crm/limits/2026-03/custom-properties: companies allow 1,000 custom properties.
+
+group:
+  name: restaurant_analyzer
+  label: Restaurant analyzer
+
+properties:
+  - name: ra_fit_score
+    label: Fit score (0-100)
+    type: number
+    fieldType: number
+    description: Opportunity score from the committed scoring model. A prioritisation aid, not a purchase prediction.
+  - name: ra_tier
+    label: Fit tier
+    type: enumeration
+    fieldType: select
+    options: [high, medium, low]
+  - name: ra_confidence
+    label: Evidence confidence
+    type: enumeration
+    fieldType: select
+    options: [high, medium, low]
+    description: How much of the score rests on observed evidence rather than neutral defaults for unknowns.
+  - name: ra_ordering
+    label: Online ordering
+    type: string
+    fieldType: text
+    description: "Ordering setup and platform, e.g. 'direct: toast', 'delivery apps only', 'none found'."
+  - name: ra_retention_signals
+    label: Retention tools (loyalty, email, app)
+    type: enumeration
+    fieldType: checkbox
+    description: Each tool is found, not found on the pages read, or unknown (could not be checked). Not found does not mean absent.
+    options: [loyalty_found, loyalty_not_found, loyalty_unknown,
+              email_found, email_not_found, email_unknown,
+              app_found, app_not_found, app_unknown]
+  - name: ra_analysis_status
+    label: Analysis status
+    type: enumeration
+    fieldType: select
+    description: ok, or why the site could not be analysed. needs_website = no website known yet; add one to queue it.
+    options: [ok, needs_website, robots_disallowed, timeout, unreachable, not_restaurant_site, error]
+  - name: ra_last_analyzed
+    label: Last analysed
+    type: datetime
+    fieldType: date
+  - name: ra_model_version
+    label: Scoring model version
+    type: string
+    fieldType: text
+  - name: ra_sync_key
+    label: Sync key
+    type: string
+    fieldType: text
+    hasUniqueValue: true
+    description: "Identity used by the sync: 'licence:<city>:<id>' or 'domain:<domain>'. Unique, so HubSpot itself refuses duplicates."
+  - name: ra_licence_id
+    label: Business licence id
+    type: string
+    fieldType: text
+    hasUniqueValue: true
+    description: "city:licence id from municipal open data. Identity key for records found from licences."
