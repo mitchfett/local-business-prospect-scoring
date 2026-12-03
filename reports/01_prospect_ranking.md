@@ -63,7 +63,7 @@ Unknown inputs score **neutral**, neither rewarded nor penalised. Missing eviden
 **Weight sensitivity.** Moving any category weight ±10 points keeps 10 to 15 of the top 15 in place; 8 businesses stay in the top 15 under every scenario.
 
 **Known weaknesses:**
-- **Tiers are compressed:** 68 of 74 scored Medium. The cut-offs were fixed before scoring and kept; any re-cut would be labelled as post-hoc.
+- **Tiers are compressed:** 69 of 74 scored Medium. The cut-offs were fixed before scoring and kept; any re-cut would be labelled as post-hoc.
 - **Location counts are often lower bounds** (from search results, not the brand's own site).
 - **Customer experience is not assessed.**
 - **No outcome data.** The next step for a real GTM team is to log which prospects convert and re-fit the weights.
