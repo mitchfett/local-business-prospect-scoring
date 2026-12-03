@@ -23,7 +23,7 @@ from .hubspot import HubSpot, HubSpotError
 from .mapping import changed, domain_of, to_properties
 
 LOG_DB = ROOT / "database" / "gtm.db"
-READ_PROPS = ["name", "domain", "city", "description", "ra_fit_score", "ra_tier", "ra_confidence", "ra_ordering", "ra_sync_key",
+READ_PROPS = ["name", "domain", "city", "address", "description", "ra_fit_score", "ra_tier", "ra_confidence", "ra_ordering", "ra_sync_key",
               "ra_retention_signals", "ra_analysis_status", "ra_model_version", "ra_licence_id"]
 
 
@@ -60,8 +60,12 @@ def find(hs: HubSpot, key: str, licence_id: str | None, dom: str | None) -> dict
 
 
 def upsert(hs: HubSpot, result: dict, *, licence_id: str | None = None, name: str | None = None,
-           city: str | None = None, dry_run: bool = False) -> dict:
-    """Create or update one company. Returns {action, hubspot_id, changed}."""
+           city: str | None = None, extra: dict | None = None, dry_run: bool = False) -> dict:
+    """Create or update one company. Returns {action, hubspot_id, changed}.
+
+    extra: further properties (e.g. address) written on create, and on update only where the field is empty, so
+    edits a rep made in HubSpot are never overwritten."""
+    extra = {k: v for k, v in (extra or {}).items() if v not in (None, "")}
     dom = domain_of(result.get("final_url") or result.get("input_url"))
     if not (licence_id or dom):
         raise ValueError("need a licence id or a website to identify the company")
@@ -69,7 +73,7 @@ def upsert(hs: HubSpot, result: dict, *, licence_id: str | None = None, name: st
     props = to_properties(result)
     current = find(hs, key, licence_id, dom)
     if current is None:
-        new = {**props, "domain": dom, "name": name or result.get("site_name") or dom, "city": city,
+        new = {**extra, **props, "domain": dom, "name": name or result.get("site_name") or dom, "city": city,
                "ra_licence_id": licence_id, "ra_sync_key": key}
         new = {k: v for k, v in new.items() if v not in (None, "")}
         if dry_run:
@@ -89,6 +93,7 @@ def upsert(hs: HubSpot, result: dict, *, licence_id: str | None = None, name: st
         delta["domain"] = dom
     if not cur.get("ra_sync_key"):
         delta["ra_sync_key"] = key        # adopt a company someone created by hand
+    delta.update({k: v for k, v in extra.items() if k not in props and not cur.get(k)})
     if not delta:
         if not dry_run:   # still record that it was checked
             hs.update_company(current["id"], {"ra_last_analyzed": props["ra_last_analyzed"]})

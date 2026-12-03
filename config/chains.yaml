@@ -85,3 +85,5 @@ chains:
   - bento sushi
   - barburrito
   - bb.q chicken
+  - tahinis            # Canadian franchise, added 2026-12-03 from the CRM pipeline dry run
+  - chaiiwala          # UK franchise, added 2026-12-03

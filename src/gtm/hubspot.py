@@ -89,6 +89,20 @@ class HubSpot:
             raise HubSpotError(409, f"{len(res)} companies have {prop}={value}; merge them in HubSpot first")
         return res[0] if res else None
 
+    def search_companies(self, filter_groups: list[list[dict]], props: list[str], max_results: int = 500) -> list[dict]:
+        """All companies matching (group1 OR group2 ...), each group being ANDed filters. Pages through results."""
+        out, after = [], None
+        while len(out) < max_results:
+            body = {"filterGroups": [{"filters": g} for g in filter_groups], "properties": props, "limit": 100}
+            if after:
+                body["after"] = after
+            page = self.request("POST", "/crm/v3/objects/companies/search", json=body)
+            out += page["results"]
+            after = (page.get("paging") or {}).get("next", {}).get("after")
+            if not after:
+                break
+        return out[:max_results]
+
     def create_company(self, props: dict) -> dict:
         return self.request("POST", "/crm/v3/objects/companies", json={"properties": props})
 

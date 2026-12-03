@@ -1,0 +1,6 @@
+# Railway cron service: weekly licence intake -> HubSpot (src/gtm/pipeline.py).
+# In the service's Settings, set "Config-as-code" path to /railway.intake.toml. Needs variable HUBSPOT_TOKEN.
+[deploy]
+startCommand = "python -m src.gtm.pipeline"
+cronSchedule = "0 15 * * 1"          # Mondays 15:00 UTC (7-8 am Pacific)
+restartPolicyType = "NEVER"

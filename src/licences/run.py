@@ -42,7 +42,8 @@ def fetch_city(session: PoliteSession, cfg: dict) -> list[dict]:
     raise ValueError(f"unsupported type {cfg['type']}")
 
 
-def run(cities: list[str] | None = None, conn=None) -> list[dict]:
+def run(cities: list[str] | None = None, conn=None, snapshot: bool = True) -> list[dict]:
+    """snapshot=False skips saving raw JSON (used by the stateless CRM pipeline)."""
     sources = load_yaml("licence_sources")["sources"]
     conn = conn or connect()
     session = PoliteSession(min_interval=1.0)
@@ -60,9 +61,10 @@ def run(cities: list[str] | None = None, conn=None) -> list[dict]:
         except (SourceError, Exception) as e:  # one city failing must not stop the run
             report.append({"city": city, "status": "ERROR", "detail": f"{type(e).__name__}: {e}"})
             continue
-        snap = DATA_RAW / "licences" / f"{city}-{today}.json"
-        snap.parent.mkdir(parents=True, exist_ok=True)
-        snap.write_text(json.dumps(raw, default=str), encoding="utf-8")
+        if snapshot:
+            snap = DATA_RAW / "licences" / f"{city}-{today}.json"
+            snap.parent.mkdir(parents=True, exist_ok=True)
+            snap.write_text(json.dumps(raw, default=str), encoding="utf-8")
 
         rows = [map_row(city, cfg, r) for r in raw]
         before_ids = {r[0] for r in conn.execute("SELECT record_id FROM licence_records WHERE city=?", (city,))}

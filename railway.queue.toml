@@ -1,0 +1,6 @@
+# Railway cron service: analyse companies given a website in HubSpot (src/gtm/pipeline.py --queue).
+# In the service's Settings, set "Config-as-code" path to /railway.queue.toml. Needs variable HUBSPOT_TOKEN.
+[deploy]
+startCommand = "python -m src.gtm.pipeline --queue"
+cronSchedule = "0 * * * *"           # hourly
+restartPolicyType = "NEVER"

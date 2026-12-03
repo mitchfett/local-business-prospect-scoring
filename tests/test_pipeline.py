@@ -1,0 +1,83 @@
+from types import SimpleNamespace
+
+from src.gtm import domains, pipeline
+from test_gtm import OK, FakeHS
+
+LIC = {"record_id": "vancouver:26-188530", "licence_id": "26-188530", "city": "vancouver",
+       "display_name": "Makaam Modern Artisan Thai", "trade_name": "Makaam Modern Artisan Thai",
+       "name": "MAKAAM HOLDINGS LTD.", "address": "650 W 41ST AV", "rule": "vancouver: new name in current folder year"}
+
+
+def test_guesses_put_full_name_first_and_skip_generic():
+    g = domains.guesses("Makaam Modern Artisan Thai", "vancouver")
+    assert g[0] == "makaammodernartisanthai.ca" and "makaam.ca" in g and len(g) <= domains.MAX_GUESSES
+    assert domains.guesses("The Restaurant Cafe", "vancouver") == []        # nothing distinctive to guess from
+    assert all(not d.startswith("pho.") for d in domains.guesses("Pho Bistro", "vancouver"))   # too short
+
+
+def test_page_match_needs_name_and_place():
+    html = "<html><body><h1>Makaam Modern Artisan Thai</h1><p>Visit us on 41st, Vancouver BC</p></body></html>"
+    assert domains.page_matches(html, "Makaam Modern Artisan Thai", "vancouver", "650 W 41ST AV")[0]
+    other_city = "<h1>Makaam Modern Thai</h1><p>Calgary, Alberta</p>"
+    assert domains.page_matches(other_city, "Makaam Modern Artisan Thai", "vancouver", None) == \
+        (False, "name found but not city or street")
+    assert not domains.page_matches("<h1>Thai food Vancouver</h1>", "Makaam Modern Artisan Thai", "vancouver", None)[0]
+    street_only = "<h1>Makaam Modern</h1><p>650 W 41st Ave</p>"
+    assert domains.page_matches(street_only, "Makaam Modern Artisan Thai", "vancouver", "650 W 41ST AV")[0] is False
+    street_word = "<h1>Makaam Modern</h1><p>We moved to Robson Street</p>"
+    assert domains.page_matches(street_word, "Makaam Modern Artisan Thai", "vancouver", "1510 ROBSON ST")[0]
+
+
+def test_parked_page_rejected():
+    assert domains.page_matches("<p>makaam.ca - This domain may be for sale</p>", "Makaam", "vancouver", None) == \
+        (False, "parked domain")
+
+
+def test_find_website_tries_until_match(monkeypatch):
+    monkeypatch.setattr(domains, "resolves", lambda d: d != "makaammodernartisanthai.ca")
+    pages = {"https://makaammodernartisanthai.com/": "<h1>Some other business</h1>",
+             "https://makaam.ca/": "<h1>Makaam Modern Artisan Thai</h1> Vancouver"}
+    fetch = lambda url: ((SimpleNamespace(text=pages[url], url=url), "ok") if url in pages else (None, "http_404"))
+    out = domains.find_website("Makaam Modern Artisan Thai", "vancouver", None, fetch)
+    assert out["url"] == "https://makaam.ca/" and out["tried"][0] == ("makaammodernartisanthai.ca", "no DNS")
+
+
+def test_pipeline_creates_needs_website_record(monkeypatch):
+    monkeypatch.setattr(pipeline, "find_website", lambda *a: {"url": None, "reason": "no guess matched",
+                                                              "tried": [("makaam.ca", "no DNS")]})
+    hs = FakeHS()
+    out = pipeline.process(hs, LIC, None, dry_run=False)
+    rec = hs.companies[out["hubspot_id"]]
+    assert out["outcome"] == "needs_website"
+    assert rec["ra_sync_key"] == "licence:vancouver:26-188530" and rec["ra_analysis_status"] == "needs_website"
+    assert rec["name"] == "Makaam Modern Artisan Thai" and rec["city"] == "Vancouver" and "domain" not in rec
+    assert "makaam.ca" in rec["description"] and rec["address"] == "650 W 41ST AV"
+    assert pipeline.process(hs, LIC, None, dry_run=False)["outcome"] == "already_in_hubspot"
+
+
+def test_pipeline_analyses_a_confirmed_site(monkeypatch):
+    monkeypatch.setattr(pipeline, "find_website", lambda *a: {"url": "https://makaam.ca/", "reason": "name + city",
+                                                              "tried": []})
+    monkeypatch.setattr(pipeline, "analyze_url", lambda url: {**OK, "final_url": url, "input_url": url})
+    hs = FakeHS()
+    out = pipeline.process(hs, LIC, None, dry_run=False)
+    rec = hs.companies[out["hubspot_id"]]
+    assert out["outcome"] == "website_ok" and rec["domain"] == "makaam.ca" and rec["ra_fit_score"] == 65.6
+    assert rec["name"] == "Makaam Modern Artisan Thai"          # licence trade name, not the site's title
+
+
+def test_possible_personal_name_skipped():
+    person = {**LIC, "trade_name": None, "name": "Jane Q Smith", "display_name": "Jane Q Smith"}
+    assert pipeline.process(FakeHS(), person, None, dry_run=False)["outcome"] == "skipped_possible_personal_name"
+    numbered = {**LIC, "trade_name": None, "name": "1234567 B.C. LTD.", "display_name": "1234567 B.C. LTD."}
+    assert pipeline.CORPORATE.search(numbered["name"])
+
+
+def test_queue_analyses_company_given_a_website(monkeypatch):
+    hs = FakeHS({"3": {"ra_licence_id": "vancouver:26-188530", "ra_sync_key": "licence:vancouver:26-188530",
+                       "ra_analysis_status": "needs_website", "domain": "makaam.ca", "name": "Makaam"}})
+    hs.search_companies = lambda groups, props, limit: [{"id": "3", "properties": hs.companies["3"]}]
+    monkeypatch.setattr(pipeline, "analyze_url", lambda url: {**OK, "final_url": url, "input_url": url})
+    counts = pipeline.run_queue(hs, 10, dry_run=False)
+    assert counts == {"analysed_ok": 1} and len(hs.companies) == 1
+    assert hs.companies["3"]["ra_analysis_status"] == "ok" and hs.companies["3"]["ra_fit_score"] == 65.6

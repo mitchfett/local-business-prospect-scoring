@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 from urllib.parse import urlsplit
 
 STATUS_MAP = {"ok": "ok", "robots_disallowed": "robots_disallowed", "timeout": "timeout",
-              "skipped_social_or_marketplace": "not_restaurant_site"}
+              "skipped_social_or_marketplace": "not_restaurant_site", "needs_website": "needs_website"}
 DESCRIPTION_LIMIT = 1500
 
 

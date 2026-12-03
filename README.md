@@ -70,6 +70,8 @@ POST /analyze   {"url": "https://meneds.ca/"}   header X-API-Key
 
 Run locally: `ANALYZER_API_KEY=... uvicorn api.main:app`. Deployed on Railway with `railway.toml`.
 
+The same analysis feeds HubSpot (`src/gtm/`): a weekly job turns new restaurant licences into HubSpot companies (website found and checked, analysed, scored), and an hourly job analyses any company someone gives a website in HubSpot. Re-runs never duplicate a company: each carries a unique sync key.
+
 ## Research results
 
 | Report | What it answers |
