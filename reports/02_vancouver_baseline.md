@@ -1,6 +1,6 @@
 # What a typical Vancouver restaurant looks like online
 
-*A random-sample benchmark for the prospect model. Data collected 2026-11-26/27. Scoring model v1.2.*
+*A random-sample benchmark for the prospect model. Data collected 2026-11-26/27. Scoring model v1.3.*
 
 ## Why a baseline
 
@@ -94,7 +94,7 @@ None of the ~110 readable sites across both samples carried the Owner fingerprin
 
 | | Random baseline (74) | Research sample, established (57 scored) |
 |---|---:|---:|
-| Median score | 56.9 | 60.6 |
+| Median score | 56.9 | 61.0 |
 | High tier (70+) | 1 (West Oak) | 4 |
 | Median mobile PageSpeed | 63 | 71 |
 
@@ -117,5 +117,5 @@ python -m src.collection.order_links
 python -m src.collection.pagespeed
 python -m src.extraction.digest            # then AI-assisted review, excerpts checked by src.extraction.verify
 python -m src.scoring.build
-python -m src.scoring.score --version v1.2
+python -m src.scoring.score --version v1.3
 ```

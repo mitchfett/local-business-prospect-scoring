@@ -1,6 +1,6 @@
 # Deep-dive: Uncle Fatih's Pizza
 
-*Top-ranked prospect in the research sample (score 78.4 / 100, High tier, high evidence confidence; model v1.2). Evidence collected 2026-11-26/27.*
+*Top-ranked prospect in the research sample (score 78.4 / 100, High tier, high evidence confidence; model v1.3). Evidence collected 2026-11-26/27.*
 
 ## Summary
 

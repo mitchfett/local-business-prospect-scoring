@@ -1,6 +1,6 @@
 # Prospect ranking: Metro Vancouver restaurants for Owner.com
 
-*Research sample of 78 businesses, scored with model v1.2. Evidence collected 2026-11-25 to 27.*
+*Research sample of 78 businesses, scored with model v1.3. Evidence collected 2026-11-25 to 27.*
 
 ## What this is
 
@@ -34,6 +34,7 @@ Unknown inputs score **neutral**, neither rewarded nor penalised. Missing eviden
 | v1 | Run of record (2026-11-26) |
 | v1.1 | Verification corrections applied (Pizza Garden loyalty, Bubble World platform), Brygid delivery-redirect fingerprint added |
 | v1.2 | Bug fix: AI-extracted loyalty findings were being ignored by a key mismatch; random baseline added (excluded from research tiers) |
+| v1.3 | Bug fix: brand ownership was matched on the brand's first word, so every "... Pizza" business inherited the Pizza 64 franchise row (8 businesses); 12 unresolved names confirmed from licence records and other non-Google sources. Top 10 and tiers unchanged |
 
 ## Top 10
 
@@ -59,7 +60,7 @@ Unknown inputs score **neutral**, neither rewarded nor penalised. Missing eviden
 
 **Evidence checks.** Every AI-extracted quote is checked word for word against the saved page text (`src/extraction/verify.py`): 128 quotes, 0 failures. The 26 "not found" signals for the top 10 were re-checked in a live browser: **22 of 24 held up**, 2 were wrong (both were tools the collector missed, not invented ones), and 2 could not be checked because the site was down. This was a second automated method, not a human review.
 
-**Weight sensitivity.** Moving any category weight ±10 points keeps 9 to 15 of the top 15 in place; 7 businesses stay in the top 15 under every scenario.
+**Weight sensitivity.** Moving any category weight ±10 points keeps 10 to 15 of the top 15 in place; 8 businesses stay in the top 15 under every scenario.
 
 **Known weaknesses:**
 - **Tiers are compressed:** 68 of 74 scored Medium. The cut-offs were fixed before scoring and kept; any re-cut would be labelled as post-hoc.

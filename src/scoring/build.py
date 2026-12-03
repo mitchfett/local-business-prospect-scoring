@@ -45,6 +45,18 @@ def fix_mojibake(s: str) -> str:
         return s
 
 
+def brand_ownership(name: str | None, ownership: dict[str, dict]) -> dict | None:
+    """The group_ownership.csv row whose full brand name appears in the business name, as whole words.
+
+    Matching on the brand's first word alone made every '... Pizza' business inherit the 'Pizza 64' row.
+    """
+    n = (name or "").lower().replace("’", "'")
+    for key, row in ownership.items():
+        if re.search(r"(?<!\w)" + re.escape(key.replace("’", "'")) + r"(?!\w)", n):
+            return row
+    return None
+
+
 def load_csv(path) -> list[dict]:
     with open(path, encoding="utf-8") as f:
         return list(csv.DictReader(f))
@@ -156,11 +168,7 @@ def main() -> None:
         # ---- brand group & location count ----
         stated = (rec.get("locations") or {}).get("stated")
         found = m["group_locations_found"] or 1
-        own = None
-        for key, row in ownership.items():
-            if key.split()[0] in (name or "").lower():
-                own = row
-                break
+        own = brand_ownership(name, ownership)
         if m["member_type"] == "group" or (stated and stated > 1):
             n = stated or found
             size = "single" if n <= 1 else "small_group" if n <= 5 else "regional_group" if n <= 15 else "excluded_chain"

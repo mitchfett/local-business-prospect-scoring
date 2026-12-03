@@ -3,3 +3,15 @@ member_id,name,basis,recorded
 51,The Grand Neptune Seafood Restaurant,"Full name in homepage text ('The Grand Neptune Seafood Restaurant invites you...'); og:site_name is truncated",2026-11-26
 59,Brave Beer (name to verify),"Site title is 'Home'; domain brave.beer",2026-11-26
 60,Osaka Sushi (Deep Cove),"Site title is a template slug; domain deepcoveosakasushi.com",2026-11-26
+4,Chicko Chicken (Walnut Grove),"Brand name in municipal licence records for other locations (Vancouver, New Westminster, Maple Ridge open data); this location's own web presence is Instagram only",2026-12-03
+9,Noodlebox (Langley),"Brand name in municipal licence records for other locations (Vancouver, Burnaby, Surrey, Langley Township open data)",2026-12-03
+13,Vera's Burger Shack (Pitt Meadows),"Brand name in municipal licence records for other locations (Vancouver, Port Moody open data)",2026-12-03
+14,Obanhmi (Langley),"Brand name in City of Vancouver licence records for other locations",2026-12-03
+16,Hot Pie Pizza,"City of Vancouver business licence trade name at the same address (4 Powell St, licence 26-121516)",2026-12-03
+24,Handi Grill,"City of Vancouver business licence trade name at the same address (3618 W Broadway, licence 26-110481)",2026-12-03
+27,Sushi Bros,"City of Vancouver business licence trade name at the same address (380 Robson St, licence 26-121680)",2026-12-03
+29,Bing and Noodle World,"Press: Foodology opening article (foodology.ca/?p=66063) names it and places it in Marpole; weaker than a licence match, no licence record found",2026-12-03
+41,Delhi Wok,"Uber Eats store listing in Langley City; weak (no address on the listing, no licence record found)",2026-12-03
+53,Almond Dosa,"City of Delta business licence open data trade name at the same address (7057 120 St)",2026-12-03
+55,Tandoori Town Indian Kitchen,"City of Surrey business licence open data trade name at the same address (8050 128 St, Unit 101)",2026-12-03
+57,Langley Vietnamese Cuisine,"Directory listings (mainmenus.com, threebestrated.ca) at 5521 203 St #104 and a UFV Cascade review; no licence record found",2026-12-03

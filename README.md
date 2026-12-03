@@ -126,7 +126,7 @@ python -m src.extraction.seo                   # restaurant SEO checks on saved 
 python -m src.extraction.digest                # then AI review -> data/raw/extraction/ai_review_v1.json
 python -m src.extraction.verify data/raw/extraction/ai_review_v1.json
 python -m src.scoring.build
-python -m src.scoring.score --version v1.2
+python -m src.scoring.score --version v1.3
 python -m pytest
 ```
 
