@@ -58,6 +58,17 @@ def test_make_brief_flags_unverified_quotes():
     assert out["checks"]["location_quote_verified"] is True
 
 
+def test_focus_reaches_the_prompt_only_when_set():
+    seen = []
+    client = FakeClient(fake_brief())
+    parse = client.beta.messages.parse
+    client.beta.messages.parse = lambda **kw: (seen.append(kw["messages"][0]["content"]), parse(**kw))[1]
+    make_brief(report(), PAGES, client=client, focus=["loyalty program", "branded mobile app"])
+    make_brief(report(), PAGES, client=client)
+    assert "selling only: loyalty program, branded mobile app" in seen[0]
+    assert "FOCUS" not in seen[1]
+
+
 def test_location_count_only_used_when_quote_verified():
     rep = report()
     good = make_brief(rep, PAGES, client=FakeClient(fake_brief()))

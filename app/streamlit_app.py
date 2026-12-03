@@ -28,6 +28,15 @@ DAILY_BRIEF_LIMIT = 60     # Claude briefs per day across all visitors (protects
 # Uncle Fatih's (the Project 1 deep-dive) doesn't answer requests from Streamlit Cloud, so it isn't an example here.
 EXAMPLES = {"Me-n-Ed's Pizza": "https://meneds.ca/", "Pizza Garden": "https://www.pizzagarden.ca",
             "Ong Ba": "https://ongba.ca"}
+# Owner products a rep can choose to look for -> the signals that show the gap, and the name Claude sees.
+FEATURES = {
+    "Online ordering": (["ordering_setup", "ordering_platform", "delivery_marketplace_links"], "direct online ordering"),
+    "Loyalty": (["loyalty_program"], "loyalty program"),
+    "Mobile app": (["branded_app"], "branded mobile app"),
+    "Email marketing": (["email_signup"], "automated email marketing"),
+    "Search (SEO)": (["menu_format", "structured_data", "meta_description"], "website built for Google search"),
+}
+CONTEXT_SIGNALS = ["owner_customer", "location_count", "franchising", "gift_cards", "catering"]   # always shown
 STATUS_BADGE = {"found": ":green-background[found]", "not_found": ":orange-background[not found]",
                 "unknown": ":gray-background[unknown]"}
 
@@ -86,12 +95,18 @@ for col, (name, u) in zip(cols, EXAMPLES.items()):
     if col.button(name, use_container_width=True):
         st.session_state["url"] = u
 url = st.text_input("Restaurant website", key="url", placeholder="https://www.example-restaurant.com")
+st.caption("Owner products to look for")
+fcols = st.columns(len(FEATURES))
+chosen = [name for col, name in zip(fcols, FEATURES) if col.checkbox(name, value=True, key=f"f_{name}")]
 c1, c2 = st.columns([1, 1])
 with_speed = c1.checkbox("Include mobile speed test (+30 s)", value=False)
 has_key = bool(api_key())
 with_brief = c2.checkbox("Write rep brief and email (Claude)", value=has_key, disabled=not has_key,
                          help=None if has_key else "Needs an Anthropic API key in the app's secrets.")
-go = st.button("Research this restaurant", type="primary", disabled=not url)
+if not chosen:
+    st.warning("Pick at least one product to look for.")
+go = st.button("Research this restaurant", type="primary", disabled=not url or not chosen)
+focus = None if len(chosen) == len(FEATURES) else [FEATURES[n][1] for n in chosen]
 
 if go:
     if st.session_state["runs"] >= SESSION_LIMIT:
@@ -127,7 +142,7 @@ if go:
                 st.write("Writing the brief with Claude and checking every quote against the pages...")
                 from src.live.brief import make_brief
                 try:
-                    brief = make_brief(rep, pages)
+                    brief = make_brief(rep, pages, focus=focus)
                     daily_counter()["briefs"] += 1
                 except Exception as e:
                     brief = {"error": f"Claude call failed: {type(e).__name__}"}
@@ -151,6 +166,9 @@ if go:
     with st.expander("Why this score"):
         st.write("Same model as the [Project 1 ranking](%s/blob/main/reports/01_prospect_ranking.md), weights "
                  "fixed before any scoring. Unknown inputs score neutral and lower confidence instead." % REPO)
+        if focus:
+            st.write("The score always uses every signal, so it stays comparable across lookups; the products "
+                     "you picked change what's listed below and what the brief leads with.")
         for k, v in sc["categories"].items():
             st.write(f"- **{k.replace('_', ' ').title()}**: {v:.0f}")
         st.write("Reasons: " + "; ".join(sc["reasons"]))
@@ -159,7 +177,8 @@ if go:
 
     st.subheader("What the site shows")
     st.caption("**not found** means we didn't see it on the pages read. It may still exist.")
-    for s in rep.signals.values():
+    shown = [k for n in chosen for k in FEATURES[n][0]] + CONTEXT_SIGNALS + ["pagespeed_mobile"]
+    for s in (rep.signals[k] for k in shown if k in rep.signals):
         value = s.display or s.value
         value = "" if value in ("present", "not_found", "no", "yes") else f": {value}"
         with st.expander(f"{STATUS_BADGE[s.status]} {s.label}{value}"):

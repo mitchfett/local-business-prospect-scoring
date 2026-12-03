@@ -100,10 +100,23 @@ def signal_table(rep: Report) -> str:
     return json.dumps(rows, indent=1)
 
 
-def make_brief(rep: Report, pages: list[Page], client: anthropic.Anthropic | None = None) -> dict:
-    """Returns {"brief": Brief dict, "checks": {...}, "usage": {...}} or {"error": ...}."""
+def focus_note(focus: list[str] | None) -> str:
+    """The rep's chosen products, as an instruction. None or empty = all products, no note."""
+    if not focus:
+        return ""
+    return (f"FOCUS\nThe rep is selling only: {', '.join(focus)}. Choose the owner angle from these, and mention "
+            "only these products in the email. Key points and discovery questions may still cover anything that "
+            "matters for the sale.\n\n")
+
+
+def make_brief(rep: Report, pages: list[Page], client: anthropic.Anthropic | None = None,
+               focus: list[str] | None = None) -> dict:
+    """Returns {"brief": Brief dict, "checks": {...}, "usage": {...}} or {"error": ...}.
+
+    focus: product names the rep wants to lead with (e.g. ["loyalty program", "mobile app"]); None = all.
+    """
     client = client or anthropic.Anthropic()
-    user = (f"Restaurant website: {rep.final_url}\nSite name: {rep.site_name}\n\n"
+    user = (f"Restaurant website: {rep.final_url}\nSite name: {rep.site_name}\n\n{focus_note(focus)}"
             f"RULE-BASED SIGNALS\n{signal_table(rep)}\n\nPAGE TEXT\n{digest(pages)}")
     resp = client.beta.messages.parse(
         model=MODEL,
