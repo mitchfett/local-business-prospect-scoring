@@ -107,6 +107,7 @@ def main(argv=None) -> int:
         print(f"queue{' (dry run)' if a.dry_run else ''}: {counts or 'nothing waiting'}; {hs.calls} HubSpot calls")
         return 1 if counts.get("failed") else 0
 
+    hs, run_id, log = HubSpot(), uuid.uuid4().hex[:12], log_conn()     # fail on a missing token before the download
     conn = connect(":memory:")
     health = fetch_licences(a.cities, conn, snapshot=False)
     for h in health:
@@ -117,7 +118,6 @@ def main(argv=None) -> int:
     cands = candidates(conn, a.since, load_yaml("chains")["chains"])
     print(f"{len(cands)} new-opening candidates since {a.since}")
 
-    hs, run_id, log = HubSpot(), uuid.uuid4().hex[:12], log_conn()
     from api.main import GuardedSession
     fetch = SiteCollector(GuardedSession(), {}).fetch
     counts: dict[str, int] = {}
