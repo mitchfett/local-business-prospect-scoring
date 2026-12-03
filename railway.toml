@@ -1,0 +1,6 @@
+# Railway config for the analyzer API (api/main.py). The Streamlit app is deployed separately on Streamlit Cloud.
+[deploy]
+startCommand = "uvicorn api.main:app --host 0.0.0.0 --port $PORT"
+healthcheckPath = "/health"
+healthcheckTimeout = 60
+restartPolicyType = "ON_FAILURE"

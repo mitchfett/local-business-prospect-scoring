@@ -4,5 +4,8 @@ beautifulsoup4==4.12.3
 PyYAML==6.0.2
 pytest==8.3.3
 anthropic==2.14.0
-pydantic==2.5.3
+pydantic==2.14.4
 streamlit==1.67.0
+fastapi==0.165.1
+uvicorn==0.55.0
+httpx==0.28.1

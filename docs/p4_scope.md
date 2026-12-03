@@ -1,0 +1,85 @@
+# Project 4 scope: from prospect research to a working CRM pipeline
+
+*Draft, 2026-12-03. Not built yet.*
+
+## The goal
+
+Projects 1 and 2 find and research restaurants, but the results end in a CSV and a web page. Project 4 turns them into a running revenue system:
+
+**new licence → qualify → research the website → score → HubSpot record a rep can act on → weekly rescore → outcomes logged → score checked against outcomes.**
+
+What this needs to show a GTM engineering hiring manager:
+- a CRM as the system of record
+- integrations that are safe to re-run
+- scheduled jobs in production
+- a feedback loop from outcomes back to the model
+
+## What already exists (reused, not rebuilt)
+
+| Need | Existing code |
+|---|---|
+| Discovery from new licences | `src/licences/` (9 feeds) + `src/licences/new_openings.py` (dated rules for 5 cities) |
+| Chain screening | `src/discovery/screen.py`, `config/chains.yaml` |
+| Website research → signals | `src/live/analyze.py` (fingerprints for 29 platforms, evidence for every signal) |
+| Score | `src/live/score.py` → the committed model `config/scoring.yaml` |
+| Rep brief | `src/live/brief.py` (Claude, with every quote checked in code) |
+| Polite HTTP | `src/common/http.py` |
+
+## Architecture
+
+```
+Railway (Python service, this repo)
+ ├─ weekly cron: licence feeds → new openings → screen → find domain → analyze → score → HubSpot upsert
+ ├─ weekly cron: rescore companies already in HubSpot → if a signal changed, create a task for the rep
+ └─ POST /analyze  (API-key auth)  ← Clay HTTP column during the trial; anyone else's tool after
+HubSpot (free CRM, private app token) = system of record
+ └─ companies with custom properties: fit score, tier, confidence, ordering platform, loyalty / email / app found,
+    evidence URLs, licence id, model version, last analyzed; brief attached as a note for High tier
+Outcomes: outcome property on the company → weekly export → SQL: does the score predict replies and meetings?
+```
+
+**Not in P4:** n8n. It fits better in Project 5 (waits, branching, inbound webhooks). Using one orchestrator per project keeps each one explainable.
+
+## Constraints that shape the design
+
+1. **Clay's HTTP API column, webhooks and HubSpot sync need the Growth plan** (about US$495/mo per third-party pricing reviews; check clay.com/pricing). The 14-day trial reportedly includes them. So the pipeline must work without Clay, with Clay as a time-boxed demo: Clay table → `/analyze` → find the decision-maker → HubSpot. Start the trial only once phases 1–3 work.
+2. **Google Places data can't live in the CRM.** P1's rule: Google content is cached for at most 30 days and never published or stored long-term. A HubSpot record is long-term storage. So company identity comes from licence data, and the website domain must come from a non-Google source. **This is the open design question; see below.**
+3. **Private data.** Licence "name" fields are sometimes a person's name. CRM contacts hold personal details. Both stay in a private HubSpot account; screenshots and the repo show company-level data only.
+4. **HubSpot limits** (developers.hubspot.com usage guidelines): private apps on Free/Starter get 100 requests per 10 seconds and 250k per day. Batch upserts keep a weekly run far under that. Free-tier custom-property limits still need checking before the property list is final.
+
+## Phases
+
+| # | Phase | Done when | Est. |
+|---|---|---|---|
+| 0 | Accounts | HubSpot free CRM with a private-app token in `.env`; Railway account; decisions below made | you, ~1 hr |
+| 1 | Analyzer API | `POST /analyze` returns signals + score + evidence; API key; rate limit; tests; runs locally | 1 day |
+| 2 | HubSpot sync | Property setup script that's safe to re-run; upsert keyed on domain (falling back to licence id); dry-run mode; sync log table; tests against recorded HubSpot responses | 2 days |
+| 3 | Scheduled pipeline | Weekly job on Railway: new licences → HubSpot. First real run synced and reviewed | 2 days |
+| 4 | Rescore + alerts | Weekly rescore of HubSpot companies; a signal change creates a task with the before/after evidence; High tier gets a brief note | 1–2 days |
+| 5 | Clay demo (trial) | Clay table calling `/analyze`, then decision-maker lookup, pushed to HubSpot; 90-second GIF | 1 day inside the trial |
+| 6 | Outcome loop + write-up | Outcome property, weekly export, SQL readout of score vs outcome; README section, diagram, GIF | 1–2 days |
+
+Total: roughly 8–10 working days.
+
+## Decisions needed
+
+1. **Where does the website domain come from without Google?** Options:
+   - (a) a web-search API (Brave or Bing; check terms and free tier)
+   - (b) guess from the trade name and confirm the site exists and its title matches
+   - (c) Clay's domain finder, during the trial only
+   - (d) leave it blank and have a person add it in HubSpot, which triggers analysis
+
+   Recommendation: (b) plus (d) first, since they're free and explainable; add (a) if the hit rate is low.
+2. **Who are the outcomes for?** The feedback loop needs real outreach. Options:
+   - Cogsr (your food-cost startup): honest and real, but it means a second scoring profile.
+   - Owner-style outreach only as a demo: no real outcomes, and the loop becomes a template.
+
+   Recommendation: decide before phase 6. Without real outcomes, the README must say the loop is built but not yet validated.
+3. **Repo:** keep P4 in this repo (it reuses `src/live` and `src/licences`) as `src/gtm/` + `api/`. Recommended.
+4. **HubSpot account type:** a standard free CRM account, not a developer test account. Test accounts can't sync with standard accounts and expire after 90 days without API calls.
+
+## Risks
+
+- New-licence volume may be small. That's fine for a demo, and the README reports the real counts.
+- A domain guess could match the wrong company. To prevent that, a match needs both the name and the city on the page, and unmatched rows go to a review queue, not to HubSpot.
+- Railway pricing: check the current plan; a weekly cron plus a small API should be low cost.

@@ -53,6 +53,23 @@ On the 22 facts that were re-checked by hand in a live browser, the tool got **1
 
 \*Read by Claude, the coding assistant, not by a human reviewer. A real quote does not guarantee the point built on it adds nothing. For example, one brief named the founders when the quote didn't. So the app shows each quote next to its point, and the rep can see exactly what the site said. Full summary: `data/processed/eval_live_briefs.json`.
 
+## The analyzer API
+
+The same analysis and score, as an HTTP endpoint for Clay columns, CRM sync jobs and other tools (`api/main.py`; Project 4 plan in [docs/p4_scope.md](docs/p4_scope.md)).
+
+```
+POST /analyze   {"url": "https://meneds.ca/"}   header X-API-Key
+-> {"status": "ok", "summary": {"fit_score": 65.6, "tier": "medium", "ordering_platform": "bigholler",
+    "loyalty": "not_found", "email_signup": "not_found", "locations_stated": 5, ...}, "signals": {...}, "score": {...}}
+```
+
+- Site problems (robots.txt says no, timeout, social page) return 200 with a `status`, so a batch job records them instead of failing.
+- Signals stay three-valued (`found` / `not_found` / `unknown`), never collapsed to true/false.
+- Every fetch, including each redirect, must go to a public address (`src/common/netguard.py`), so the endpoint can't be used to reach the host's private network.
+- API key, a per-key rate limit and a cap on concurrent analyses.
+
+Run locally: `ANALYZER_API_KEY=... uvicorn api.main:app`. Deployed on Railway with `railway.toml`.
+
 ## Research results
 
 | Report | What it answers |
