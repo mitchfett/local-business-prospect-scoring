@@ -1,0 +1,5 @@
+# Not needed by the API, and private: keep off the Railway build server.
+research_notes/
+reports/Owner GTM analytics role fit.md
+.devcontainer/
+.streamlit/
