@@ -43,7 +43,7 @@ def test_find_website_tries_until_match(monkeypatch):
 
 
 def test_pipeline_creates_needs_website_record(monkeypatch):
-    monkeypatch.setattr(pipeline, "find_website", lambda *a: {"url": None, "reason": "no guess matched",
+    monkeypatch.setattr(pipeline, "find_website", lambda *a, **k: {"url": None, "reason": "no guess matched",
                                                               "tried": [("makaam.ca", "no DNS")]})
     hs = FakeHS()
     out = pipeline.process(hs, LIC, None, dry_run=False)
@@ -56,7 +56,7 @@ def test_pipeline_creates_needs_website_record(monkeypatch):
 
 
 def test_pipeline_analyses_a_confirmed_site(monkeypatch):
-    monkeypatch.setattr(pipeline, "find_website", lambda *a: {"url": "https://makaam.ca/", "reason": "name + city",
+    monkeypatch.setattr(pipeline, "find_website", lambda *a, **k: {"url": "https://makaam.ca/", "reason": "name + city", "how": "guess",
                                                               "tried": []})
     monkeypatch.setattr(pipeline, "analyze_url", lambda url: {**OK, "final_url": url, "input_url": url})
     hs = FakeHS()
@@ -81,3 +81,53 @@ def test_queue_analyses_company_given_a_website(monkeypatch):
     counts = pipeline.run_queue(hs, 10, dry_run=False)
     assert counts == {"analysed_ok": 1} and len(hs.companies) == 1
     assert hs.companies["3"]["ra_analysis_status"] == "ok" and hs.companies["3"]["ra_fit_score"] == 65.6
+
+
+SITE = "<h1>Makaam Modern Artisan Thai</h1><p>650 W 41st Ave, Vancouver BC</p><p>Menu and hours</p>"
+NEWS = "<h1>Makaam Modern Artisan Thai opens</h1><p>A new Thai spot in Vancouver from the team behind...</p>"
+
+
+def search_setup(monkeypatch, results, pages):
+    monkeypatch.setattr(domains, "resolves", lambda d: False)             # every guess fails
+    fetch = lambda url: ((SimpleNamespace(text=pages[url], url=url), "ok") if url in pages else (None, "http_404"))
+    return fetch, (lambda q: [{"url": u, "title": "", "snippet": ""} for u in results])
+
+
+def test_search_accepts_one_match_with_name_in_domain(monkeypatch):
+    fetch, search = search_setup(monkeypatch, ["https://www.yelp.ca/biz/makaam", "https://eatmakaam.com/menu"],
+                                 {"https://eatmakaam.com/": SITE})
+    out = domains.find_website("Makaam Modern Artisan Thai", "vancouver", None, fetch, search)
+    assert out["url"] == "https://eatmakaam.com/" and out["how"] == "search"
+    assert not any("yelp" in d for d, _ in out["tried"])               # listing sites skipped without a fetch
+
+
+def test_search_without_judge_leaves_unclear_cases(monkeypatch):
+    fetch, search = search_setup(monkeypatch, ["https://thaifoodblog.ca/new-spots"],
+                                 {"https://thaifoodblog.ca/": NEWS})
+    out = domains.find_website("Makaam Modern Artisan Thai", "vancouver", None, fetch, search)
+    assert out["url"] is None and "person" in out["reason"]
+
+
+def test_judge_needs_high_confidence(monkeypatch):
+    pages = {"https://thaifoodblog.ca/": NEWS, "https://mmat-vancouver.ca/": SITE}
+    fetch, search = search_setup(monkeypatch, list(pages), pages)
+    seen = {}
+
+    def judge(name, place, address, cands, conf="high"):
+        seen["domains"] = [c["domain"] for c in cands]
+        return {"domain": "mmat-vancouver.ca", "confidence": seen.get("conf", "high"), "reason": "own menu"}
+    out = domains.find_website("Makaam Modern Artisan Thai", "vancouver", None, fetch, search, judge)
+    assert seen["domains"] == ["thaifoodblog.ca", "mmat-vancouver.ca"] and out["how"] == "search+claude"
+    seen["conf"] = "medium"
+    assert domains.find_website("Makaam Modern Artisan Thai", "vancouver", None, fetch, search, judge)["url"] is None
+
+
+def test_claude_judge_rejects_answers_outside_the_candidates():
+    from src.gtm.search import ClaudeJudge
+    reply = SimpleNamespace(stop_reason="end_turn", content=[SimpleNamespace(
+        type="text", text='{"domain": "none", "confidence": "high", "reason": "all are articles"}')])
+    client = SimpleNamespace(beta=SimpleNamespace(messages=SimpleNamespace(create=lambda **k: reply)))
+    cand = [{"domain": "a.ca", "title": "", "snippet": "", "page_text": ""}]
+    assert ClaudeJudge(client)("X", "Vancouver", None, cand)["domain"] is None
+    reply.stop_reason = "refusal"
+    assert ClaudeJudge(client)("X", "Vancouver", None, cand)["domain"] is None

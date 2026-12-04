@@ -3,9 +3,14 @@
     python -m src.gtm.pipeline --dry-run          # everything except the HubSpot writes
     python -m src.gtm.pipeline                    # default: licences from the last 45 days, up to 40 new ones
     python -m src.gtm.pipeline --queue            # companies given a website in HubSpot since the last run
+    python -m src.gtm.pipeline --recheck-only --recheck-days 0 --dry-run   # re-search every needs_website record
 
 Stateless, so it can run as a Railway cron job with no disk: licences are fetched into an in-memory database each
 run, and HubSpot's unique ra_sync_key ('licence:<record id>') is what stops a licence being added twice.
+
+Websites are found by guessing domains, then (with BRAVE_API_KEY) by web search, with Claude (ANTHROPIC_API_KEY)
+deciding only the cases the rules can't. Records still waiting for a website are searched again each week once
+their last check is RECHECK_DAYS old, since many restaurants put a site up after they open.
 
 Only cities that publish licence dates are used (see src/licences/new_openings.py). A licence without a trade
 name is skipped when its legal name doesn't look like a company: those can be a sole proprietor's own name.
@@ -23,6 +28,7 @@ from dotenv import load_dotenv
 from ..collection.websites import SiteCollector
 from ..common.config import ROOT, load_yaml
 from ..common.db import connect
+from ..discovery.screen import chain_match
 from ..licences.new_openings import candidates
 from ..licences.run import run as fetch_licences
 from .domains import CITY_LABEL, find_website
@@ -33,28 +39,36 @@ DATED_CITIES = ["vancouver", "coquitlam", "new_westminster", "port_moody", "mapl
 CORPORATE = re.compile(r"\b(ltd|inc|corp|corporation|limited|llp|co)\b\.?|\d{6,}", re.I)
 
 
+RECHECK_DAYS = 28
+
+
+def tried_text(tried: list) -> str:
+    return ", ".join(d.removeprefix("search:") for d, _ in tried if d != "claude") or "none (name too generic)"
+
+
 def needs_website_result(r: dict, tried: list) -> dict:
     """An analyzer-shaped result for a licence whose website couldn't be confirmed."""
-    guesses = ", ".join(d for d, _ in tried) or "none (name too generic to guess)"
+    guesses = tried_text(tried)
     return {"status": "needs_website", "scoring_model": None,
             "note": (f"Found from {CITY_LABEL.get(r['city'], r['city']).title()} business licence {r['licence_id']} "
                      f"({r['rule']}). No website confirmed; domains tried: {guesses}. "
                      "Add the restaurant's website in the Company domain field and the next run will analyse it.")}
 
 
-def process(hs: HubSpot, r: dict, fetch, dry_run: bool) -> dict:
+def process(hs: HubSpot, r: dict, fetch, dry_run: bool, search=None, judge=None) -> dict:
     lic, name = r["record_id"], r["display_name"]
     if not r.get("trade_name") and not CORPORATE.search(r.get("name") or ""):
         return {"licence": lic, "outcome": "skipped_possible_personal_name"}
     if hs.get_company_by("ra_sync_key", f"licence:{lic}", ["ra_analysis_status"]):
         return {"licence": lic, "outcome": "already_in_hubspot"}
     city = CITY_LABEL.get(r["city"], r["city"]).title()
-    site = find_website(name, r["city"], r.get("address"), fetch)
+    site = find_website(name, r["city"], r.get("address"), fetch, search, judge)
     extra = {"address": r.get("address")}
     if site["url"]:
         result = analyze_url(site["url"])
         out = upsert(hs, result, licence_id=lic, name=name, city=city, extra=extra, dry_run=dry_run)
         return {"licence": lic, "outcome": f"website_{result['status']}", "url": site["url"], "why": site["reason"],
+                "how": site.get("how"),
                 "fit": (result.get("summary") or {}).get("fit_score"), **out}
     result = needs_website_result(r, site["tried"])
     out = upsert(hs, result, licence_id=lic, name=name, city=city,
@@ -90,6 +104,57 @@ def run_queue(hs: HubSpot, limit: int, dry_run: bool) -> dict:
     return counts
 
 
+def recheck_filters(days: int) -> list:
+    cutoff = int((datetime.now(timezone.utc) - timedelta(days=days)).timestamp() * 1000)
+    return [[{"propertyName": "ra_analysis_status", "operator": "EQ", "value": "needs_website"},
+             {"propertyName": "domain", "operator": "NOT_HAS_PROPERTY"},
+             {"propertyName": "ra_last_analyzed", "operator": "LT", "value": str(cutoff)}]]
+
+
+def new_fetch():
+    """A fresh guarded fetcher. Each one carries the live app's 35-second time budget, so every licence gets its
+    own: sharing one across a run made every check after the first half-minute time out."""
+    from api.main import GuardedSession
+    return SiteCollector(GuardedSession(), {}).fetch
+
+
+def run_recheck(hs: HubSpot, make_fetch, search, judge, days: int, limit: int, dry_run: bool) -> dict:
+    """Look again for the website of licence records still marked needs_website."""
+    todo = hs.search_companies(recheck_filters(days), ["name", "address", "ra_licence_id"], limit)
+    chains = load_yaml("chains")["chains"]
+    counts: dict[str, int] = {}
+    for c in todo:
+        p, lic = c["properties"], c["properties"].get("ra_licence_id")
+        if not lic or ":" not in lic:
+            continue
+        if chain_match(p["name"], chains):        # brands added to the chain list after the record was created
+            counts["skipped_chain"] = counts.get("skipped_chain", 0) + 1
+            continue
+        site = find_website(p["name"], lic.split(":")[0], p.get("address"), make_fetch(), search, judge)
+        try:
+            if site["url"]:
+                result = analyze_url(site["url"])
+                key = f"found_by_{site['how']}_{result['status']}"
+            else:
+                result, key = {"status": "needs_website", "scoring_model": None}, "still_needs_website"
+            upsert(hs, result, licence_id=lic, dry_run=dry_run)      # also stamps the check time
+        except (HubSpotError, ValueError) as e:
+            key = "failed"
+            site["reason"] = str(e)
+        counts[key] = counts.get(key, 0) + 1
+        print(f"  recheck {p['name'][:32]:<32} {key:<28} {site['url'] or ''}  [{site['reason'][:90]}]")
+    return counts
+
+
+def finders(use_search: bool, use_llm: bool):
+    """Search and judge, each only when its key is set (and not switched off), so the job degrades gracefully."""
+    from .search import BraveSearch, ClaudeJudge
+    import os
+    search = BraveSearch() if use_search and os.environ.get("BRAVE_API_KEY") else None
+    judge = ClaudeJudge() if search and use_llm and os.environ.get("ANTHROPIC_API_KEY") else None
+    return search, judge
+
+
 def main(argv=None) -> int:
     load_dotenv(ROOT / ".env")
     ap = argparse.ArgumentParser()
@@ -99,6 +164,11 @@ def main(argv=None) -> int:
     ap.add_argument("--limit", type=int, default=40, help="max new licences (or queued companies) per run")
     ap.add_argument("--cities", nargs="*", default=DATED_CITIES)
     ap.add_argument("--dry-run", action="store_true")
+    ap.add_argument("--recheck-only", action="store_true", help="skip new licences; only re-search waiting records")
+    ap.add_argument("--recheck-days", type=int, default=RECHECK_DAYS,
+                    help="re-search needs_website records last checked at least this many days ago (0 = all)")
+    ap.add_argument("--no-search", action="store_true", help="guess domains only (the old behaviour)")
+    ap.add_argument("--no-llm", action="store_true", help="search, but leave unclear cases for a person")
     a = ap.parse_args(argv)
 
     if a.queue:
@@ -108,6 +178,18 @@ def main(argv=None) -> int:
         return 1 if counts.get("failed") else 0
 
     hs, run_id, log = HubSpot(), uuid.uuid4().hex[:12], log_conn()     # fail on a missing token before the download
+    search, judge = finders(not a.no_search, not a.no_llm)
+    print(f"website finder: guesses{' + search' if search else ''}{' + Claude' if judge else ''}")
+
+    def usage() -> str:
+        return (f"{hs.calls} HubSpot calls, {search.calls if search else 0} searches, "
+                f"{judge.calls if judge else 0} Claude calls")
+
+    if a.recheck_only:
+        counts = run_recheck(hs, new_fetch, search, judge, a.recheck_days, a.limit, a.dry_run)
+        print(f"recheck{' (dry run)' if a.dry_run else ''}: {counts or 'nothing due'}; {usage()}")
+        return 1 if counts.get("failed") else 0
+
     conn = connect(":memory:")
     health = fetch_licences(a.cities, conn, snapshot=False)
     for h in health:
@@ -118,8 +200,6 @@ def main(argv=None) -> int:
     cands = candidates(conn, a.since, load_yaml("chains")["chains"])
     print(f"{len(cands)} new-opening candidates since {a.since}")
 
-    from api.main import GuardedSession
-    fetch = SiteCollector(GuardedSession(), {}).fetch
     counts: dict[str, int] = {}
     processed = 0
     for r in cands:
@@ -128,7 +208,7 @@ def main(argv=None) -> int:
             continue
         at = datetime.now(timezone.utc).isoformat(timespec="seconds")
         try:
-            res = process(hs, r, fetch, a.dry_run)
+            res = process(hs, r, new_fetch(), a.dry_run, search, judge)
         except (HubSpotError, ValueError) as e:
             res = {"licence": r["record_id"], "outcome": "failed", "error": str(e)}
         counts[res["outcome"]] = counts.get(res["outcome"], 0) + 1
@@ -141,8 +221,9 @@ def main(argv=None) -> int:
                      "dry_run" if a.dry_run else ("error" if res["outcome"] == "failed" else "ok"),
                      res["outcome"], res.get("error")))
         log.commit()
-    print(f"run {run_id}{' (dry run)' if a.dry_run else ''}: {counts}; {hs.calls} HubSpot calls")
-    return 1 if counts.get("failed") else 0
+    rc = run_recheck(hs, new_fetch, search, judge, a.recheck_days, a.limit, a.dry_run) if search else {}
+    print(f"run {run_id}{' (dry run)' if a.dry_run else ''}: {counts}; recheck: {rc or 'nothing due'}; {usage()}")
+    return 1 if counts.get("failed") or rc.get("failed") else 0
 
 
 if __name__ == "__main__":

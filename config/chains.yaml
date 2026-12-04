@@ -88,3 +88,7 @@ chains:
   - tahinis            # Canadian franchise, added 2026-12-03 from the CRM pipeline dry run
   - chaiiwala          # UK franchise, added 2026-12-03
   - jersey mikes       # US sub franchise, added 2026-12-03 from the first Railway intake run
+  - kith               # fashion brand (Kith Treats cereal bar in its store), added 2026-12-03
+  - armani             # fashion brand cafe, added 2026-12-03
+  - the armani
+  - shell              # fuel station food counter, added 2026-12-03

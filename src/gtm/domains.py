@@ -9,6 +9,7 @@ from __future__ import annotations
 import re
 import socket
 import unicodedata
+from urllib.parse import urlsplit
 
 from bs4 import BeautifulSoup
 
@@ -86,8 +87,33 @@ def page_matches(html: str, name: str, city: str, address: str | None) -> tuple[
     return False, "name found but not city or street"
 
 
-def find_website(name: str, city: str, address: str | None, fetch) -> dict:
-    """fetch(url) -> (response or None, status). Returns {url, reason, tried}; url is None when nothing matched."""
+MAX_SEARCH_CANDIDATES = 5
+
+
+def host(url: str) -> str:
+    h = (urlsplit(url).hostname or "").lower()
+    return h.removeprefix("www.")
+
+
+def name_in_domain(domain: str, name: str) -> bool:
+    """Does the domain carry the name's leading distinctive word (makaam.ca for Makaam Modern Thai)? Only the
+    first one counts: later words are often the cuisine ('thai'), which a food blog's domain can contain too."""
+    stem = re.sub(r"[^a-z0-9]", "", domain.rsplit(".", 1)[0])
+    core = distinctive(name)
+    return bool(core) and len(core[0]) >= 4 and core[0] in stem
+
+
+def page_text(html: str, limit: int = 1500) -> str:
+    return BeautifulSoup(html, "html.parser").get_text(" ", strip=True)[:limit]
+
+
+def find_website(name: str, city: str, address: str | None, fetch, search=None, judge=None) -> dict:
+    """fetch(url) -> (response or None, status). Returns {url, reason, how, tried}; url is None when nothing matched.
+
+    1. Guess domains from the name (free). 2. If none match and a search function is given, search the web, drop
+    listing/social/news domains and check up to five results with the same name-and-place test. One passing result
+    whose domain carries the business name is accepted by rule. 3. Anything else that passes goes to the judge
+    (if given), which must pick one with high confidence; otherwise the licence is left for a person."""
     tried = []
     for d in guesses(name, city):
         if not resolves(d):
@@ -101,5 +127,49 @@ def find_website(name: str, city: str, address: str | None, fetch) -> dict:
         ok, why = page_matches(r.text, name, city, address)
         tried.append((d, why))
         if ok:
-            return {"url": r.url, "reason": why, "tried": tried}
-    return {"url": None, "reason": "no guess matched", "tried": tried}
+            return {"url": r.url, "reason": why, "how": "guess", "tried": tried}
+    if search is None:
+        return {"url": None, "reason": "no guess matched", "how": None, "tried": tried}
+
+    from .search import NOT_OWN_SITE
+    place = CITY_LABEL.get(city, city.replace("_", " ")).title()
+    seen = {d.split("/")[0] for d, _ in tried}
+    candidates = []
+    for res in search(f"{name} {place} BC"):
+        dom = host(res["url"])
+        if not dom or dom in seen:
+            continue
+        seen.add(dom)
+        if NOT_OWN_SITE.search(dom):
+            continue                      # listings and social sites aren't worth a line in the record
+        if sum(t[0].startswith("search:") for t in tried) >= MAX_SEARCH_CANDIDATES:
+            break
+        hit = None
+        for url in dict.fromkeys([f"https://{dom}/", res["url"]]):      # homepage first, then the result page
+            r, status = fetch(url)
+            if r is None:
+                why = status
+                continue
+            ok, why = page_matches(r.text, name, city, address)
+            if ok:
+                hit = r
+                break
+        tried.append((f"search:{dom}", why))
+        if hit is not None:
+            candidates.append({"domain": dom, "url": hit.url, "why": why, "title": res["title"],
+                               "snippet": res["snippet"], "page_text": page_text(hit.text)})
+    if not candidates:
+        return {"url": None, "reason": "no guess or search result matched", "how": None, "tried": tried}
+    if len(candidates) == 1 and name_in_domain(candidates[0]["domain"], name):
+        c = candidates[0]
+        return {"url": c["url"], "reason": f"search: {c['why']}", "how": "search", "tried": tried}
+    if judge is None:
+        return {"url": None, "reason": f"{len(candidates)} search result(s) need a person to choose", "how": None,
+                "tried": tried}
+    verdict = judge(name, place, address, candidates)
+    tried.append(("claude", f"{verdict['domain'] or 'none'} ({verdict['confidence']}): {verdict['reason'][:200]}"))
+    if verdict["domain"] and verdict["confidence"] == "high":
+        c = next(c for c in candidates if c["domain"] == verdict["domain"])
+        return {"url": c["url"], "reason": f"search + Claude: {verdict['reason'][:200]}", "how": "search+claude",
+                "tried": tried}
+    return {"url": None, "reason": "Claude was not confident in any search result", "how": None, "tried": tried}
