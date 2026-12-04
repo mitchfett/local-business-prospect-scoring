@@ -35,7 +35,7 @@ Railway (Python service, this repo)
  └─ POST /analyze  (API-key auth)  ← Clay HTTP column during the trial; anyone else's tool after
 HubSpot (free CRM, service key) = system of record
  └─ companies with custom properties: fit score, tier, confidence, ordering platform, loyalty / email / app found,
-    evidence URLs, licence id, model version, last analyzed; brief attached as a note for High tier
+    evidence URLs, licence id and date, model version, last analyzed; account brief as a note on every scored company
 Outcomes: outcome property on the company → weekly export → SQL: does the score predict replies and meetings?
 ```
 
@@ -56,10 +56,11 @@ Outcomes: outcome property on the company → weekly export → SQL: does the sc
 | 0 | Accounts | HubSpot free CRM with a private-app token in `.env`; Railway account; decisions below made | you, ~1 hr |
 | 1 | Analyzer API | **Done 2026-12-03.** `POST /analyze` returns signals + score + evidence; API key; rate limit; tests; runs locally | 1 day |
 | 2 | HubSpot sync | **Done 2026-12-03.** `src/gtm/`: property setup safe to re-run, unique `ra_sync_key` read directly (search index lags writes by seconds; the first live run made a duplicate this way, now a regression test), hand-made companies adopted, only changed fields sent, dry run, `sync_log` | 2 days |
-| 3 | Scheduled pipeline | **Done 2026-12-03** (Railway schedules pending). `src/gtm/pipeline.py`: live licence feeds for the 5 dated cities into an in-memory DB, new-opening rules, chain screen, website guessed from the trade name and accepted only if the page shows the name and the city or street, then analysed and synced; otherwise a `needs_website` record with the domains tried. `--queue` analyses companies given a website in HubSpot. First live run: 66 candidates, 15 processed, **3 of 15 had a confirmable website**. The misses checked by hand were real (placeholder pages, a chain's head-office site, a fashion brand), so most brand-new restaurants have no website yet. | 2 days |
-| 4 | Rescore + alerts | Weekly rescore of HubSpot companies; a signal change creates a task with the before/after evidence; High tier gets a brief note | 1–2 days |
+| 3 | Scheduled pipeline | **Done 2026-12-03**; Railway schedules set in each service's Settings (config-as-code is deprecated). `src/gtm/pipeline.py`: live licence feeds for the 5 dated cities into an in-memory DB, new-opening rules, chain screen, website guessed from the trade name and accepted only if the page shows the name and the city or street, then analysed and synced; otherwise a `needs_website` record with the domains tried. `--queue` analyses companies given a website in HubSpot. First live run: 66 candidates, 15 processed, **3 of 15 had a confirmable website**. The misses checked by hand were real (placeholder pages, a chain's head-office site, a fashion brand), so most brand-new restaurants have no website yet. **Website finder, 2026-12-03:** the real cause of the low hit rate was a shared 35-second fetch budget across the run (fixed: one per licence). Added Brave search, with Claude judging only unclear results (high confidence only), and a 28-day re-search of `needs_website` records. Licence records scored: **5 of 51 → 21 of 51** (9 by guess, 2 by search, 5 by search + Claude); no wrong-business matches on a hand check. | 2 days |
+| 4 | Account briefs + rescore | **Briefs done 2026-12-04** (`src/brief/`): an engine plus swappable ICP packs (`config/briefs/`). Facts are collected with sources; Claude writes a one-page pre-call brief from them only, citations limited by schema to real fact ids; delivered as a HubSpot note plus `ra_brief_summary`; rewritten only when the facts change. Restaurant pack runs in the weekly job (21 briefs written); B2B SaaS pack reads public Greenhouse/Lever/Ashby job boards on demand. Licence date now stored. **Still to do:** weekly rescore with a task when a signal changes, and passive outcome tracking (did the site add online ordering, loyalty or email capture). | 1–2 days |
 | 5 | Clay demo (trial) | Clay table calling `/analyze`, then decision-maker lookup, pushed to HubSpot; 90-second GIF | 1 day inside the trial |
-| 6 | Outcome loop + write-up | Outcome property, weekly export, SQL readout of score vs outcome; README section, diagram, GIF | 1–2 days |
+| 5b | Salesforce sync | Same companies and briefs in a free Salesforce Developer Edition org: most GTM engineering roles ask for Salesforce | 1–2 days |
+| 6 | Outcome loop + write-up | Revised 2026-12-04: GTM engineers build the system rather than run outreach, so the outcome is observed, not sent: does a high score predict a restaurant adding online ordering, loyalty or email within 90 days? Reply outcomes only if Cogsr outreach to the same ICP runs. Write-up goes on the portfolio site. | 1–2 days |
 
 Total: roughly 8–10 working days.
 
@@ -72,11 +73,15 @@ Total: roughly 8–10 working days.
    - (d) leave it blank and have a person add it in HubSpot, which triggers analysis
 
    Recommendation: (b) plus (d) first, since they're free and explainable; add (a) if the hit rate is low.
+
+   **Decided 2026-12-03:** (b) + (a) Brave search + Claude for unclear cases, + (d). Google Custom Search is closed to new customers, and Places website data can't be stored.
 2. **Who are the outcomes for?** The feedback loop needs real outreach. Options:
    - Cogsr (your food-cost startup): honest and real, but it means a second scoring profile.
    - Owner-style outreach only as a demo: no real outcomes, and the loop becomes a template.
 
    Recommendation: decide before phase 6. Without real outcomes, the README must say the loop is built but not yet validated.
+
+   **Decided 2026-12-04:** passive outcome (adoption of ordering/loyalty/email seen on the site); Cogsr outreach reply data only if it happens anyway. Phase 5b (Salesforce) comes before the Clay trial.
 3. ~~Repo~~ Decided: this repo, `src/gtm/` + `api/`.
 4. ~~HubSpot account type~~ Decided: standard free CRM account with a service key.
 
