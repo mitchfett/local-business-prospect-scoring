@@ -56,6 +56,25 @@ properties:
     fieldType: text
     hasUniqueValue: true
     description: "Identity used by the sync: 'licence:<city>:<id>' or 'domain:<domain>'. Unique, so HubSpot itself refuses duplicates."
+  - name: ra_licence_date
+    label: Business licence date
+    type: date
+    fieldType: date
+    description: Issue or application date of the licence, from municipal open data.
+  - name: ra_brief_summary
+    label: Account brief (stage and why now)
+    type: string
+    fieldType: textarea
+    description: Short version of the latest account brief. The full brief, with sources, is a note on the timeline.
+  - name: ra_brief_updated
+    label: Account brief updated
+    type: datetime
+    fieldType: date
+  - name: ra_brief_hash
+    label: Account brief fact fingerprint
+    type: string
+    fieldType: text
+    description: Hash of the facts the latest brief used. Same facts, no new brief.
   - name: ra_licence_id
     label: Business licence id
     type: string

@@ -1,0 +1,27 @@
+# Brief pack: newly licensed independent restaurants (Metro Vancouver).
+# A pack is what changes between industries: who reads the brief, what the seller offers, what "stage" means and
+# what to look for. The engine (src/brief/) and the brief's sections stay the same for every pack.
+
+name: restaurant
+reader: an SDR or account executive about to call the owner or manager of a newly licensed restaurant
+seller: >
+  a direct online-ordering and marketing platform for independent restaurants: commission-free online ordering,
+  a branded app, loyalty, and email/SMS marketing
+
+stages:
+  pre_opening: licensed recently and the website says coming soon, or there is no website yet
+  just_opened: licensed within about the last six months and trading
+  established: trading for longer, or a business that changed hands or names
+  multi_location: the website lists more than one location
+
+guidance:
+  why_now: >
+    The timing reason to call this week. New restaurants choose their ordering, POS and marketing tools in the
+    weeks around opening, so the licence date and any "opening soon", "now hiring" or "grand opening" signal matter
+    most. If nothing says now, say so.
+  current_stack: What they use today for ordering, delivery, loyalty, email and app, with the evidence.
+  gaps: >
+    Two or three things the seller could fix, each tied to an observed fact: no direct ordering (delivery apps
+    only), no loyalty or email capture, a menu search engines can't read, a slow mobile site. "Not found on the
+    pages read" is weaker than "absent": say which it is.
+  questions: Open discovery questions about how they take orders, what delivery apps cost them, and how they bring guests back.

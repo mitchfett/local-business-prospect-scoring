@@ -108,3 +108,14 @@ class HubSpot:
 
     def update_company(self, company_id: str, props: dict) -> dict:
         return self.request("PATCH", f"/crm/v3/objects/companies/{company_id}", json={"properties": props})
+
+    # ---- notes ----------------------------------------------------------------------------------------------
+    NOTE_TO_COMPANY = 190          # HubSpot-defined association type id: note -> company
+
+    def create_note(self, company_id: str, body_html: str, when: str) -> dict:
+        """A note on the company's timeline. when: ISO timestamp."""
+        return self.request("POST", "/crm/v3/objects/notes", json={
+            "properties": {"hs_note_body": body_html, "hs_timestamp": when},
+            "associations": [{"to": {"id": company_id},
+                              "types": [{"associationCategory": "HUBSPOT_DEFINED",
+                                         "associationTypeId": self.NOTE_TO_COMPANY}]}]})

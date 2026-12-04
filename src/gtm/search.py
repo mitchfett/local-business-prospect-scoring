@@ -52,7 +52,7 @@ class BraveSearch:
             r.raise_for_status()
             break
         return [{"url": x["url"], "title": TAG.sub("", x.get("title") or ""),
-                 "snippet": TAG.sub("", x.get("description") or "")}
+                 "snippet": TAG.sub("", x.get("description") or ""), "age": x.get("page_age") or x.get("age")}
                 for x in ((r.json().get("web") or {}).get("results") or []) if x.get("url")]
 
 

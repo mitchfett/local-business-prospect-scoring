@@ -1,0 +1,31 @@
+# Brief pack: B2B software companies, researched from their website, public job board and news.
+# Same engine and brief sections as the restaurant pack; only the reader, seller, stages and guidance differ.
+
+name: saas
+reader: an SDR or account executive about to call someone in the company's revenue or operations team
+seller: >
+  revenue operations and GTM engineering services: CRM clean-up and automation, lead routing, enrichment and
+  scoring pipelines, and AI research workflows for sales teams
+
+stages:
+  early: few open roles, mostly engineering and product, little or no sales team hiring
+  scaling_go_to_market: hiring sales, marketing, revenue operations or customer success roles
+  established: many open roles across functions and several offices
+  contracting_or_quiet: no open roles found, or news of layoffs
+
+# Tools to look for in job descriptions (what the team uses or is moving to). Matched as whole words.
+tools: [Salesforce, HubSpot, Marketo, Pardot, Outreach, Salesloft, Apollo, Clay, Gong, Chorus, ZoomInfo,
+        LinkedIn Sales Navigator, 6sense, Demandbase, Segment, Snowflake, BigQuery, dbt, Looker, Tableau, Power BI,
+        Zapier, n8n, Workato, Intercom, Zendesk, Gainsight, Stripe, Chili Piper, Clari, Attio]
+
+guidance:
+  why_now: >
+    The timing reason to reach out now: new GTM or RevOps roles posted recently, a first sales or ops hire,
+    funding or launch news, expansion to a new region. Hiring for the role the seller's service replaces or
+    supports is the strongest signal. If nothing says now, say so.
+  current_stack: Tools named on the website or in job descriptions, saying which source each came from.
+  gaps: >
+    Two or three problems the seller could help with, each tied to a fact: a fast-growing sales team with no
+    RevOps role, many tools named across job posts, a first SDR team being built. Job posts show intent, not
+    proof: phrase them that way.
+  questions: Open discovery questions about how leads are routed and scored today, who owns the CRM, and what the new hires will need.

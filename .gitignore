@@ -26,3 +26,6 @@ desktop.ini
 
 # Row-level processed outputs: licence names can be a sole proprietor's personal name. Publish aggregates only.
 data/processed/*.csv
+
+# Generated account briefs (copied web snippets about real companies): keep local
+reports/briefs/

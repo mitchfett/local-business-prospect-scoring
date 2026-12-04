@@ -9,7 +9,7 @@ Stateless, so it can run as a Railway cron job with no disk: licences are fetche
 run, and HubSpot's unique ra_sync_key ('licence:<record id>') is what stops a licence being added twice.
 
 Websites are found by guessing domains, then (with BRAVE_API_KEY) by web search, with Claude (ANTHROPIC_API_KEY)
-deciding only the cases the rules can't. Records still waiting for a website are searched again each week once
+deciding only the cases the rules can't. Each newly scored company then gets an account brief (src/brief/). Records still waiting for a website are searched again each week once
 their last check is RECHECK_DAYS old, since many restaurants put a site up after they open.
 
 Only cities that publish licence dates are used (see src/licences/new_openings.py). A licence without a trade
@@ -55,15 +55,25 @@ def needs_website_result(r: dict, tried: list) -> dict:
                      "Add the restaurant's website in the Company domain field and the next run will analyse it.")}
 
 
+def licence_date(r: dict) -> str | None:
+    """The licence's most recent date (issued or applied), YYYY-MM-DD."""
+    ds = [d[:10] for d in (r.get("issued_date"), r.get("application_date")) if d and re.match(r"\d{4}-\d\d-\d\d", d)]
+    return max(ds) if ds else None
+
+
 def process(hs: HubSpot, r: dict, fetch, dry_run: bool, search=None, judge=None) -> dict:
     lic, name = r["record_id"], r["display_name"]
     if not r.get("trade_name") and not CORPORATE.search(r.get("name") or ""):
         return {"licence": lic, "outcome": "skipped_possible_personal_name"}
-    if hs.get_company_by("ra_sync_key", f"licence:{lic}", ["ra_analysis_status"]):
+    lic_date = licence_date(r)
+    have = hs.get_company_by("ra_sync_key", f"licence:{lic}", ["ra_analysis_status", "ra_licence_date"])
+    if have:
+        if lic_date and not have["properties"].get("ra_licence_date") and not dry_run:
+            hs.update_company(have["id"], {"ra_licence_date": lic_date})      # backfill for older records
         return {"licence": lic, "outcome": "already_in_hubspot"}
     city = CITY_LABEL.get(r["city"], r["city"]).title()
     site = find_website(name, r["city"], r.get("address"), fetch, search, judge)
-    extra = {"address": r.get("address")}
+    extra = {"address": r.get("address"), "ra_licence_date": lic_date}
     if site["url"]:
         result = analyze_url(site["url"])
         out = upsert(hs, result, licence_id=lic, name=name, city=city, extra=extra, dry_run=dry_run)
@@ -169,6 +179,7 @@ def main(argv=None) -> int:
                     help="re-search needs_website records last checked at least this many days ago (0 = all)")
     ap.add_argument("--no-search", action="store_true", help="guess domains only (the old behaviour)")
     ap.add_argument("--no-llm", action="store_true", help="search, but leave unclear cases for a person")
+    ap.add_argument("--no-briefs", action="store_true", help="skip account briefs for newly scored companies")
     a = ap.parse_args(argv)
 
     if a.queue:
@@ -222,8 +233,14 @@ def main(argv=None) -> int:
                      res["outcome"], res.get("error")))
         log.commit()
     rc = run_recheck(hs, new_fetch, search, judge, a.recheck_days, a.limit, a.dry_run) if search else {}
-    print(f"run {run_id}{' (dry run)' if a.dry_run else ''}: {counts}; recheck: {rc or 'nothing due'}; {usage()}")
-    return 1 if counts.get("failed") or rc.get("failed") else 0
+    bc, writer = {}, None
+    if judge and not a.no_briefs:      # same key as the judge; briefs for companies scored this run or due again
+        from ..brief.run import BRIEF_DAYS, BriefWriter, pack, run_briefs
+        writer = BriefWriter(pack("restaurant"))
+        bc = run_briefs(hs, writer, new_fetch, search, analyze_url, BRIEF_DAYS, a.limit, a.dry_run)
+    print(f"run {run_id}{' (dry run)' if a.dry_run else ''}: {counts}; recheck: {rc or 'nothing due'}; "
+          f"briefs: {bc or 'none due'}; {usage()}{f' + {writer.calls} brief calls' if writer else ''}")
+    return 1 if counts.get("failed") or rc.get("failed") or bc.get("failed") else 0
 
 
 if __name__ == "__main__":
