@@ -9,17 +9,19 @@ from urllib.parse import quote
 import requests
 
 from ..common.config import load_yaml
+from .crm import CRMError
 
 BASE = "https://api.hubapi.com"
 
 
-class HubSpotError(RuntimeError):
+class HubSpotError(CRMError):
     def __init__(self, status: int, body: str):
-        super().__init__(f"HubSpot {status}: {body[:300]}")
-        self.status = status
+        super().__init__("HubSpot", status, body)
 
 
 class HubSpot:
+    name = "hubspot"
+
     def __init__(self, token: str | None = None, session: requests.Session | None = None, max_retries: int = 4):
         token = token or os.environ.get("HUBSPOT_TOKEN")
         if not token:

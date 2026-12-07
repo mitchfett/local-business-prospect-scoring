@@ -72,11 +72,13 @@ Run locally: `ANALYZER_API_KEY=... uvicorn api.main:app`. Deployed on Railway wi
 
 The same analysis feeds HubSpot (`src/gtm/`): a weekly job turns new restaurant licences into HubSpot companies (website found and checked, analysed, scored), and an hourly job analyses any company someone gives a website in HubSpot. Re-runs never duplicate a company: each carries a unique sync key.
 
+**HubSpot and Salesforce.** The pipeline writes through one CRM interface (`src/gtm/crm.py`), so the same run can land restaurants as HubSpot companies, Salesforce Leads, or both (`CRMS=hubspot,salesforce`). Each restaurant is analysed once and each brief written once, whichever CRMs receive it. The Salesforce side is defined in config like HubSpot's (`config/salesforce.yaml`): custom Lead fields with External IDs for upserts, a permission set for field access, and login through an External Client App using the OAuth client credentials flow.
+
 ## Account briefs
 
 A one-page pre-call brief for a rep, written by Claude from collected facts only (`src/brief/`). Each industry is a pack: a config file (`config/briefs/<pack>.yaml`: who reads it, what is sold, what "stage" means, what to look for) and a small collector. The engine and the brief's sections stay the same.
 
-- **Restaurant pack** (weekly, on every scored licence company): licence record, the analyzer's evidence, homepage cues ("opening soon", "now hiring"), job posts and press found by web search. Delivered as a HubSpot note, with a short version in a company field.
+- **Restaurant pack** (weekly, on every scored licence company): licence record, the analyzer's evidence, homepage cues ("opening soon", "now hiring"), job posts and press found by web search. Delivered as a note on the CRM record (HubSpot timeline note or Salesforce Note), with a short version in a field.
 - **B2B SaaS pack** (on demand: `python -m src.brief saas <domain>`): homepage, tools the site loads, the public Greenhouse / Lever / Ashby job board (open roles by team, recent posts, GTM and RevOps roles, tools named in job descriptions) and news.
 
 Every claim cites its sources, and the response schema only accepts ids of facts that were actually collected. "Not found" and "couldn't check" stay separate, gaps go under "don't assume", web text is treated as data, and private individuals aren't described. A brief is rewritten only when its facts change.
@@ -157,6 +159,8 @@ python -m src.scoring.build
 python -m src.scoring.score --version v1.3
 python -m src.gtm.pipeline --dry-run          # weekly licence -> HubSpot job (see src/gtm/pipeline.py)
 python -m src.brief saas example.com           # account brief for any B2B company
+python -m src.gtm.salesforce --setup           # create the Salesforce Lead fields + permission set (safe to re-run)
+python -m src.gtm.crm copy hubspot salesforce  # bring existing pipeline records into Salesforce
 python -m pytest
 ```
 

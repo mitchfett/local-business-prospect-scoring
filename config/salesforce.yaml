@@ -1,0 +1,86 @@
+# Salesforce custom fields written by the pipeline (src/gtm/salesforce.py). Mirrors config/hubspot.yaml.
+# Restaurants land as Leads: Company = business name, LastName is required by Salesforce, so it holds a placeholder
+# until a real contact is known (licence holder names are never copied in, they can be private individuals).
+# API names get the RA_ prefix and Salesforce adds __c to every custom field.
+# Field access is granted by the permission set below, not by editing profiles.
+
+object: Lead
+
+permission_set:
+  name: Restaurant_Pipeline
+  label: Restaurant Pipeline
+  description: Read and edit the restaurant analyzer fields on Leads. Assigned to the integration user.
+
+fields:
+  - name: RA_Fit_Score
+    label: Fit score (0-100)
+    type: Number
+    precision: 5
+    scale: 1
+    description: Opportunity score from the committed scoring model. A prioritisation aid, not a purchase prediction.
+  - name: RA_Tier
+    label: Fit tier
+    type: Picklist
+    values: [high, medium, low]
+  - name: RA_Confidence
+    label: Evidence confidence
+    type: Picklist
+    values: [high, medium, low]
+    description: How much of the score rests on observed evidence rather than neutral defaults for unknowns.
+  - name: RA_Ordering
+    label: Online ordering
+    type: Text
+    length: 255
+    description: "Ordering setup and platform, e.g. 'direct: toast', 'delivery apps only', 'none found'."
+  - name: RA_Retention_Signals
+    label: Retention tools (loyalty, email, app)
+    type: MultiselectPicklist
+    visibleLines: 5
+    values: [loyalty_found, loyalty_not_found, loyalty_unknown,
+             email_found, email_not_found, email_unknown,
+             app_found, app_not_found, app_unknown]
+    description: Each tool is found, not found on the pages read, or unknown (could not be checked). Not found does not mean absent.
+  - name: RA_Analysis_Status
+    label: Analysis status
+    type: Picklist
+    values: [ok, needs_website, robots_disallowed, timeout, unreachable, not_restaurant_site, error]
+    description: ok, or why the site could not be analysed. needs_website = no website known yet.
+  - name: RA_Last_Analyzed
+    label: Last analysed
+    type: DateTime
+  - name: RA_Model_Version
+    label: Scoring model version
+    type: Text
+    length: 50
+  - name: RA_Sync_Key
+    label: Sync key
+    type: Text
+    length: 255
+    unique: true
+    externalId: true
+    description: "Identity used by the sync: 'licence:<city>:<id>' or 'domain:<domain>'. External ID, so the sync can upsert on it."
+  - name: RA_Licence_Id
+    label: Business licence id
+    type: Text
+    length: 255
+    unique: true
+    externalId: true
+    description: "city:licence id from municipal open data."
+  - name: RA_Licence_Date
+    label: Business licence date
+    type: Date
+    description: Issue or application date of the licence, from municipal open data.
+  - name: RA_Brief_Summary
+    label: Account brief (stage and why now)
+    type: LongTextArea
+    length: 32768
+    visibleLines: 6
+    description: Latest account brief. Full text with sources when no separate note is written.
+  - name: RA_Brief_Updated
+    label: Account brief updated
+    type: DateTime
+  - name: RA_Brief_Hash
+    label: Account brief fact fingerprint
+    type: Text
+    length: 64
+    description: Hash of the facts the latest brief used. Same facts, no new brief.

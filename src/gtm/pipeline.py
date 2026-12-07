@@ -1,4 +1,4 @@
-"""Weekly job: new restaurant licences -> website found and checked -> analysed and scored -> HubSpot.
+"""Weekly job: new restaurant licences -> website found and checked -> analysed and scored -> CRM.
 
     python -m src.gtm.pipeline --dry-run          # everything except the HubSpot writes
     python -m src.gtm.pipeline                    # default: licences from the last 45 days, up to 40 new ones
@@ -6,7 +6,10 @@
     python -m src.gtm.pipeline --recheck-only --recheck-days 0 --dry-run   # re-search every needs_website record
 
 Stateless, so it can run as a Railway cron job with no disk: licences are fetched into an in-memory database each
-run, and HubSpot's unique ra_sync_key ('licence:<record id>') is what stops a licence being added twice.
+run, and the CRM's unique ra_sync_key ('licence:<record id>') is what stops a licence being added twice.
+
+CRMs: HubSpot by default; set CRMS=hubspot,salesforce to write to both (src/gtm/crm.py). A licence missing from
+any of them is processed once and written to each one that lacks it, so adding a CRM backfills it.
 
 Websites are found by guessing domains, then (with BRAVE_API_KEY) by web search, with Claude (ANTHROPIC_API_KEY)
 deciding only the cases the rules can't. Each newly scored company then gets an account brief (src/brief/). Records still waiting for a website are searched again each week once
@@ -32,7 +35,7 @@ from ..discovery.screen import chain_match
 from ..licences.new_openings import candidates
 from ..licences.run import run as fetch_licences
 from .domains import CITY_LABEL, find_website
-from .hubspot import HubSpot, HubSpotError
+from .crm import CRM, CRMError, calls_text, open_all
 from .sync import analyze_url, log_conn, upsert
 
 DATED_CITIES = ["vancouver", "coquitlam", "new_westminster", "port_moody", "maple_ridge"]
@@ -61,28 +64,42 @@ def licence_date(r: dict) -> str | None:
     return max(ds) if ds else None
 
 
-def process(hs: HubSpot, r: dict, fetch, dry_run: bool, search=None, judge=None) -> dict:
+def as_list(crms) -> list[CRM]:
+    return list(crms) if isinstance(crms, (list, tuple)) else [crms]
+
+
+def upsert_all(crms: list[CRM], result: dict, dry_run: bool, **kw) -> dict:
+    """upsert() into each CRM. Returns the first CRM's result, plus every CRM's record id under 'ids'."""
+    outs = [(c.name, upsert(c, result, dry_run=dry_run, **kw)) for c in crms]
+    return {**outs[0][1], "ids": ";".join(f"{n}:{o['hubspot_id']}" for n, o in outs if o.get("hubspot_id"))}
+
+
+def process(crms, r: dict, fetch, dry_run: bool, search=None, judge=None) -> dict:
     lic, name = r["record_id"], r["display_name"]
     if not r.get("trade_name") and not CORPORATE.search(r.get("name") or ""):
         return {"licence": lic, "outcome": "skipped_possible_personal_name"}
     lic_date = licence_date(r)
-    have = hs.get_company_by("ra_sync_key", f"licence:{lic}", ["ra_analysis_status", "ra_licence_date"])
-    if have:
-        if lic_date and not have["properties"].get("ra_licence_date") and not dry_run:
-            hs.update_company(have["id"], {"ra_licence_date": lic_date})      # backfill for older records
-        return {"licence": lic, "outcome": "already_in_hubspot"}
+    missing = []
+    for crm in as_list(crms):
+        have = crm.get_company_by("ra_sync_key", f"licence:{lic}", ["ra_analysis_status", "ra_licence_date"])
+        if have is None:
+            missing.append(crm)
+        elif lic_date and not have["properties"].get("ra_licence_date") and not dry_run:
+            crm.update_company(have["id"], {"ra_licence_date": lic_date})      # backfill for older records
+    if not missing:
+        return {"licence": lic, "outcome": "already_in_crm"}
     city = CITY_LABEL.get(r["city"], r["city"]).title()
     site = find_website(name, r["city"], r.get("address"), fetch, search, judge)
     extra = {"address": r.get("address"), "ra_licence_date": lic_date}
     if site["url"]:
         result = analyze_url(site["url"])
-        out = upsert(hs, result, licence_id=lic, name=name, city=city, extra=extra, dry_run=dry_run)
+        out = upsert_all(missing, result, dry_run, licence_id=lic, name=name, city=city, extra=extra)
         return {"licence": lic, "outcome": f"website_{result['status']}", "url": site["url"], "why": site["reason"],
                 "how": site.get("how"),
                 "fit": (result.get("summary") or {}).get("fit_score"), **out}
     result = needs_website_result(r, site["tried"])
-    out = upsert(hs, result, licence_id=lic, name=name, city=city,
-                 extra={**extra, "description": result["note"]}, dry_run=dry_run)
+    out = upsert_all(missing, result, dry_run, licence_id=lic, name=name, city=city,
+                     extra={**extra, "description": result["note"]})
     return {"licence": lic, "outcome": "needs_website", **out}
 
 
@@ -96,17 +113,29 @@ QUEUE_FILTERS = [
 ]
 
 
-def run_queue(hs: HubSpot, limit: int, dry_run: bool) -> dict:
-    """Analyse companies that have a website in HubSpot but no analysis yet."""
+def memo(fn):
+    """fn with results kept for the rest of the run, so a site in two CRMs is analysed (or searched) once."""
+    cache: dict = {}
+
+    def wrapped(*args):
+        if args not in cache:
+            cache[args] = fn(*args)
+        return cache[args]
+    return wrapped
+
+
+def run_queue(hs: CRM, limit: int, dry_run: bool, analyze=None) -> dict:
+    """Analyse companies that have a website in the CRM but no analysis yet."""
+    analyze = analyze or analyze_url
     todo = hs.search_companies(QUEUE_FILTERS, ["name", "domain", "ra_licence_id", "ra_analysis_status"], limit)
     counts: dict[str, int] = {}
     for c in todo:
         p = c["properties"]
-        result = analyze_url("https://" + p["domain"])
+        result = analyze("https://" + p["domain"])
         try:
             out = upsert(hs, result, licence_id=p.get("ra_licence_id") or None, dry_run=dry_run)
             key = f"analysed_{result['status']}"
-        except (HubSpotError, ValueError) as e:
+        except (CRMError, ValueError) as e:
             out, key = {"error": str(e)}, "failed"
         counts[key] = counts.get(key, 0) + 1
         print(f"  queue {p.get('name') or p['domain']:<34} {p['domain']:<28} {result['status']:<20} "
@@ -128,8 +157,11 @@ def new_fetch():
     return SiteCollector(GuardedSession(), {}).fetch
 
 
-def run_recheck(hs: HubSpot, make_fetch, search, judge, days: int, limit: int, dry_run: bool) -> dict:
-    """Look again for the website of licence records still marked needs_website."""
+def run_recheck(hs: CRM, make_fetch, search, judge, days: int, limit: int, dry_run: bool, analyze=None,
+                found: dict | None = None) -> dict:
+    """Look again for the website of licence records still marked needs_website. found: per-run cache of
+    find_website results by licence id, shared across CRMs."""
+    analyze, found = analyze or analyze_url, {} if found is None else found
     todo = hs.search_companies(recheck_filters(days), ["name", "address", "ra_licence_id"], limit)
     chains = load_yaml("chains")["chains"]
     counts: dict[str, int] = {}
@@ -140,15 +172,17 @@ def run_recheck(hs: HubSpot, make_fetch, search, judge, days: int, limit: int, d
         if chain_match(p["name"], chains):        # brands added to the chain list after the record was created
             counts["skipped_chain"] = counts.get("skipped_chain", 0) + 1
             continue
-        site = find_website(p["name"], lic.split(":")[0], p.get("address"), make_fetch(), search, judge)
+        if lic not in found:
+            found[lic] = find_website(p["name"], lic.split(":")[0], p.get("address"), make_fetch(), search, judge)
+        site = dict(found[lic])
         try:
             if site["url"]:
-                result = analyze_url(site["url"])
+                result = analyze(site["url"])
                 key = f"found_by_{site['how']}_{result['status']}"
             else:
                 result, key = {"status": "needs_website", "scoring_model": None}, "still_needs_website"
             upsert(hs, result, licence_id=lic, dry_run=dry_run)      # also stamps the check time
-        except (HubSpotError, ValueError) as e:
+        except (CRMError, ValueError) as e:
             key = "failed"
             site["reason"] = str(e)
         counts[key] = counts.get(key, 0) + 1
@@ -169,7 +203,7 @@ def main(argv=None) -> int:
     load_dotenv(ROOT / ".env")
     ap = argparse.ArgumentParser()
     ap.add_argument("--queue", action="store_true",
-                    help="only analyse companies given a website in HubSpot (the frequent job); skip licences")
+                    help="only analyse companies given a website in the CRM (the frequent job); skip licences")
     ap.add_argument("--since", default=(date.today() - timedelta(days=45)).isoformat())
     ap.add_argument("--limit", type=int, default=40, help="max new licences (or queued companies) per run")
     ap.add_argument("--cities", nargs="*", default=DATED_CITIES)
@@ -180,24 +214,40 @@ def main(argv=None) -> int:
     ap.add_argument("--no-search", action="store_true", help="guess domains only (the old behaviour)")
     ap.add_argument("--no-llm", action="store_true", help="search, but leave unclear cases for a person")
     ap.add_argument("--no-briefs", action="store_true", help="skip account briefs for newly scored companies")
+    ap.add_argument("--crms", help="override the CRMS setting, e.g. hubspot,salesforce")
     a = ap.parse_args(argv)
 
+    crms = open_all(a.crms)               # fail on a missing key before any download
+    analyze = memo(analyze_url)
+    print(f"crms: {', '.join(c.name for c in crms)}")
+
     if a.queue:
-        hs = HubSpot()
-        counts = run_queue(hs, a.limit, a.dry_run)
-        print(f"queue{' (dry run)' if a.dry_run else ''}: {counts or 'nothing waiting'}; {hs.calls} HubSpot calls")
+        counts: dict[str, int] = {}
+        for crm in crms:
+            for k, v in run_queue(crm, a.limit, a.dry_run, analyze).items():
+                counts[k] = counts.get(k, 0) + v
+        print(f"queue{' (dry run)' if a.dry_run else ''}: {counts or 'nothing waiting'}; {calls_text(crms)}")
         return 1 if counts.get("failed") else 0
 
-    hs, run_id, log = HubSpot(), uuid.uuid4().hex[:12], log_conn()     # fail on a missing token before the download
+    run_id, log = uuid.uuid4().hex[:12], log_conn()
     search, judge = finders(not a.no_search, not a.no_llm)
     print(f"website finder: guesses{' + search' if search else ''}{' + Claude' if judge else ''}")
+    found: dict = {}
 
     def usage() -> str:
-        return (f"{hs.calls} HubSpot calls, {search.calls if search else 0} searches, "
+        return (f"{calls_text(crms)}, {search.calls if search else 0} searches, "
                 f"{judge.calls if judge else 0} Claude calls")
 
+    def recheck_all() -> dict:
+        out: dict[str, int] = {}
+        for crm in crms:
+            for k, v in run_recheck(crm, new_fetch, search, judge, a.recheck_days, a.limit, a.dry_run, analyze,
+                                    found).items():
+                out[k] = out.get(k, 0) + v
+        return out
+
     if a.recheck_only:
-        counts = run_recheck(hs, new_fetch, search, judge, a.recheck_days, a.limit, a.dry_run)
+        counts = recheck_all()
         print(f"recheck{' (dry run)' if a.dry_run else ''}: {counts or 'nothing due'}; {usage()}")
         return 1 if counts.get("failed") else 0
 
@@ -219,25 +269,28 @@ def main(argv=None) -> int:
             continue
         at = datetime.now(timezone.utc).isoformat(timespec="seconds")
         try:
-            res = process(hs, r, new_fetch(), a.dry_run, search, judge)
-        except (HubSpotError, ValueError) as e:
+            res = process(crms, r, new_fetch(), a.dry_run, search, judge)
+        except (CRMError, ValueError) as e:
             res = {"licence": r["record_id"], "outcome": "failed", "error": str(e)}
         counts[res["outcome"]] = counts.get(res["outcome"], 0) + 1
-        if res["outcome"] not in ("already_in_hubspot", "skipped_possible_personal_name"):
+        if res["outcome"] not in ("already_in_crm", "skipped_possible_personal_name"):
             processed += 1
             print(f"  {res['licence']:<24} {r['display_name'][:32]:<32} {res['outcome']:<18} "
                   f"{res.get('url') or ''} {res.get('fit') or ''} {res.get('error') or ''}")
         log.execute("INSERT INTO sync_log VALUES (?,?,?,?,?,?,?,?)",
-                    (run_id, at, res["licence"], res.get("action", res["outcome"]), res.get("hubspot_id"),
+                    (run_id, at, res["licence"], res.get("action", res["outcome"]), res.get("ids") or res.get("hubspot_id"),
                      "dry_run" if a.dry_run else ("error" if res["outcome"] == "failed" else "ok"),
                      res["outcome"], res.get("error")))
         log.commit()
-    rc = run_recheck(hs, new_fetch, search, judge, a.recheck_days, a.limit, a.dry_run) if search else {}
+    rc = recheck_all() if search else {}
     bc, writer = {}, None
     if judge and not a.no_briefs:      # same key as the judge; briefs for companies scored this run or due again
-        from ..brief.run import BRIEF_DAYS, BriefWriter, pack, run_briefs
+        from ..brief.run import BRIEF_DAYS, BriefWriter, MemoWriter, pack, run_briefs
         writer = BriefWriter(pack("restaurant"))
-        bc = run_briefs(hs, writer, new_fetch, search, analyze_url, BRIEF_DAYS, a.limit, a.dry_run)
+        once, searched = MemoWriter(writer), memo(search) if search else None    # one brief per company per run
+        for crm in crms:
+            for k, v in run_briefs(crm, once, new_fetch, searched, analyze, BRIEF_DAYS, a.limit, a.dry_run).items():
+                bc[k] = bc.get(k, 0) + v
     print(f"run {run_id}{' (dry run)' if a.dry_run else ''}: {counts}; recheck: {rc or 'nothing due'}; "
           f"briefs: {bc or 'none due'}; {usage()}{f' + {writer.calls} brief calls' if writer else ''}")
     return 1 if counts.get("failed") or rc.get("failed") or bc.get("failed") else 0

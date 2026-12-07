@@ -2,11 +2,12 @@
 
     python -m src.brief saas example.com                       # any B2B company: brief to the terminal and a file
     python -m src.brief saas example.com --facts-only          # what was collected, no Claude call
-    python -m src.brief restaurant --hubspot --limit 5         # licence restaurants in HubSpot -> notes
-    python -m src.brief restaurant --hubspot --dry-run         # write nothing to HubSpot
+    python -m src.brief restaurant --crm hubspot --limit 5     # licence restaurants in the CRM -> notes
+    python -m src.brief restaurant --crm salesforce --dry-run  # write nothing (--crm hubspot,salesforce for both)
 
 Packs live in config/briefs/<pack>.yaml (reader, seller, stages, guidance) with a collector in src/brief/<pack>.py.
-In HubSpot the full brief goes on the company's timeline as a note, and a short version in ra_brief_summary. A
+The full brief goes on the record as a note (HubSpot timeline note / Salesforce Note on the Lead), and a short
+version in ra_brief_summary. A
 brief is rewritten only when the facts behind it change (ra_brief_hash), and checked again every BRIEF_DAYS.
 """
 from __future__ import annotations
@@ -22,7 +23,7 @@ from dotenv import load_dotenv
 
 from ..common.config import ROOT, load_yaml
 from ..gtm.domains import CITY_LABEL
-from ..gtm.hubspot import HubSpot, HubSpotError
+from ..gtm.crm import CRM, CRMError, calls_text, open_all
 from . import restaurant, saas
 from .writer import BriefWriter, summary_text, to_html, to_text
 
@@ -45,8 +46,25 @@ def brief_filters(days: int) -> list:
             base + [{"propertyName": "ra_brief_updated", "operator": "LT", "value": str(cutoff)}]]
 
 
+class MemoWriter:
+    """A BriefWriter that writes each set of facts once per run, so a company in two CRMs costs one Claude call."""
+
+    def __init__(self, writer):
+        self.writer, self.cache = writer, {}
+
+    @property
+    def calls(self) -> int:
+        return self.writer.calls
+
+    def __call__(self, fs):
+        key = fs.fingerprint()
+        if key not in self.cache:
+            self.cache[key] = self.writer(fs)
+        return self.cache[key]
+
+
 def restaurant_facts(p: dict, make_fetch, search, analyze):
-    """HubSpot company properties -> FactSet. Re-reads the website so the brief uses current evidence."""
+    """CRM record properties -> FactSet. Re-reads the website so the brief uses current evidence."""
     lic = p.get("ra_licence_id") or ""
     city_key = lic.split(":")[0] if ":" in lic else (p.get("city") or "").lower().replace(" ", "_")
     company = {"name": p["name"], "domain": p.get("domain"), "address": p.get("address"),
@@ -62,7 +80,7 @@ def restaurant_facts(p: dict, make_fetch, search, analyze):
     return restaurant.collect(company, analysis, home, search)
 
 
-def deliver(hs: HubSpot, company_id: str, brief: dict, fs, pack_name: str, dry_run: bool) -> str:
+def deliver(hs: CRM, company_id: str, brief: dict, fs, pack_name: str, dry_run: bool) -> str:
     now = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
     props = {"ra_brief_summary": summary_text(brief), "ra_brief_updated": now, "ra_brief_hash": fs.fingerprint()}
     if dry_run:
@@ -70,7 +88,7 @@ def deliver(hs: HubSpot, company_id: str, brief: dict, fs, pack_name: str, dry_r
     try:
         hs.create_note(company_id, to_html(brief, fs, pack_name), now)
         how = "note"
-    except HubSpotError as e:
+    except CRMError as e:
         if e.status != 403:
             raise
         props["ra_brief_summary"] = to_text(brief, fs, pack_name)[:65000]   # no notes scope: full text in the field
@@ -79,7 +97,7 @@ def deliver(hs: HubSpot, company_id: str, brief: dict, fs, pack_name: str, dry_r
     return how
 
 
-def run_briefs(hs: HubSpot, writer: BriefWriter, make_fetch, search, analyze, days: int, limit: int,
+def run_briefs(hs: CRM, writer, make_fetch, search, analyze, days: int, limit: int,
                dry_run: bool) -> dict:
     todo = hs.search_companies(brief_filters(days), BRIEF_PROPS, limit)
     counts: dict[str, int] = {}
@@ -97,7 +115,7 @@ def run_briefs(hs: HubSpot, writer: BriefWriter, make_fetch, search, analyze, da
                 key = "no_brief" if brief is None else f"written_{deliver(hs, c['id'], brief, fs, 'restaurant', dry_run)}"
                 if brief is not None and dry_run:
                     print(to_text(brief, fs, "restaurant"), "\n")
-        except (HubSpotError, ValueError) as e:
+        except (CRMError, ValueError) as e:
             key = "failed"
             print(f"  brief {p['name'][:32]:<32} failed: {str(e)[:200]}")
         counts[key] = counts.get(key, 0) + 1
@@ -115,7 +133,9 @@ def main(argv=None) -> int:
     ap.add_argument("pack", choices=["restaurant", "saas"])
     ap.add_argument("domain", nargs="?", help="company website (saas pack)")
     ap.add_argument("--name", help="company name, if the homepage title doesn't give it")
-    ap.add_argument("--hubspot", action="store_true", help="restaurant pack: brief licence companies in HubSpot")
+    ap.add_argument("--crm", help="restaurant pack: brief licence companies in this CRM (hubspot, salesforce, "
+                                  "or both comma-separated; default: the CRMS setting)")
+    ap.add_argument("--hubspot", action="store_true", help="same as --crm hubspot (kept for old commands)")
     ap.add_argument("--limit", type=int, default=20)
     ap.add_argument("--days", type=int, default=BRIEF_DAYS, help="re-check briefs older than this (0 = all)")
     ap.add_argument("--dry-run", action="store_true")
@@ -129,13 +149,16 @@ def main(argv=None) -> int:
     cfg = pack(a.pack)
 
     if a.pack == "restaurant":
-        if not a.hubspot:
-            ap.error("the restaurant pack runs on HubSpot licence companies: add --hubspot")
+        from ..gtm.pipeline import memo
         from ..gtm.sync import analyze_url
-        hs = HubSpot()
+        crms = open_all("hubspot" if a.hubspot else a.crm)
         writer = BriefWriter(cfg)
-        counts = run_briefs(hs, writer, new_fetch, search, analyze_url, a.days, a.limit, a.dry_run)
-        print(f"briefs{' (dry run)' if a.dry_run else ''}: {counts or 'nothing due'}; {hs.calls} HubSpot calls, "
+        once, analyze, searched = MemoWriter(writer), memo(analyze_url), memo(search) if search else None
+        counts: dict[str, int] = {}
+        for crm in crms:
+            for k, v in run_briefs(crm, once, new_fetch, searched, analyze, a.days, a.limit, a.dry_run).items():
+                counts[k] = counts.get(k, 0) + v
+        print(f"briefs{' (dry run)' if a.dry_run else ''}: {counts or 'nothing due'}; {calls_text(crms)}, "
               f"{search.calls if search else 0} searches, {writer.calls} Claude calls")
         return 1 if counts.get("failed") else 0
 

@@ -52,7 +52,7 @@ def test_pipeline_creates_needs_website_record(monkeypatch):
     assert rec["ra_sync_key"] == "licence:vancouver:26-188530" and rec["ra_analysis_status"] == "needs_website"
     assert rec["name"] == "Makaam Modern Artisan Thai" and rec["city"] == "Vancouver" and "domain" not in rec
     assert "makaam.ca" in rec["description"] and rec["address"] == "650 W 41ST AV"
-    assert pipeline.process(hs, LIC, None, dry_run=False)["outcome"] == "already_in_hubspot"
+    assert pipeline.process(hs, LIC, None, dry_run=False)["outcome"] == "already_in_crm"
 
 
 def test_pipeline_analyses_a_confirmed_site(monkeypatch):

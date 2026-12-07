@@ -19,7 +19,8 @@ from datetime import datetime, timezone
 from dotenv import load_dotenv
 
 from ..common.config import ROOT
-from .hubspot import HubSpot, HubSpotError
+from .crm import CRMError
+from .hubspot import HubSpot
 from .mapping import changed, domain_of, to_properties
 
 LOG_DB = ROOT / "database" / "gtm.db"
@@ -49,7 +50,7 @@ def analyze_url(url: str) -> dict:
     return out
 
 
-def find(hs: HubSpot, key: str, licence_id: str | None, dom: str | None) -> dict | None:
+def find(hs, key: str, licence_id: str | None, dom: str | None) -> dict | None:
     """Sync key first (direct read, sees brand-new records), then search for hand-made records."""
     hit = hs.get_company_by("ra_sync_key", key, READ_PROPS)
     if hit is None and licence_id:
@@ -59,9 +60,10 @@ def find(hs: HubSpot, key: str, licence_id: str | None, dom: str | None) -> dict
     return hit
 
 
-def upsert(hs: HubSpot, result: dict, *, licence_id: str | None = None, name: str | None = None,
+def upsert(hs, result: dict, *, licence_id: str | None = None, name: str | None = None,
            city: str | None = None, extra: dict | None = None, dry_run: bool = False) -> dict:
-    """Create or update one company. Returns {action, hubspot_id, changed}.
+    """Create or update one company in any CRM (src/gtm/crm.py). Returns {action, hubspot_id, changed}; hubspot_id
+    is the record id in whichever CRM hs is.
 
     extra: further properties (e.g. address) written on create, and on update only where the field is empty, so
     edits a rep made in HubSpot are never overwritten."""
@@ -81,7 +83,7 @@ def upsert(hs: HubSpot, result: dict, *, licence_id: str | None = None, name: st
         try:
             created = hs.create_company(new)
             return {"action": "create", "hubspot_id": created.get("id"), "changed": sorted(new)}
-        except HubSpotError as e:
+        except CRMError as e:
             if e.status != 409:          # 409: another run created it meanwhile; fall through and update it
                 raise
             current = hs.get_company_by("ra_sync_key", key, READ_PROPS)
@@ -123,7 +125,7 @@ def main() -> None:
             status, err = ("dry_run" if a.dry_run else "ok"), None
             print(f"{url}: {out['action']} {out['hubspot_id'] or ''} analysis={result['status']} "
                   f"changed={','.join(out['changed']) or '-'}")
-        except (HubSpotError, ValueError) as e:
+        except (CRMError, ValueError) as e:
             out, status, err = {"action": "failed", "hubspot_id": None, "changed": []}, "error", str(e)
             print(f"{url}: FAILED {e}")
         conn.execute("INSERT INTO sync_log VALUES (?,?,?,?,?,?,?,?)",
