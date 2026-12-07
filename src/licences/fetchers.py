@@ -1,4 +1,4 @@
-"""Fetchers for municipal open-data platforms (ArcGIS REST and Opendatasoft).
+"""Fetchers for municipal open-data platforms (ArcGIS REST, Opendatasoft, Socrata and CKAN).
 
 Each fetcher returns a list of plain attribute dicts, exactly as the source publishes them.
 Mapping to the project schema happens in adapters.py so fetchers stay source-agnostic.
@@ -6,6 +6,7 @@ Mapping to the project schema happens in adapters.py so fetchers stay source-agn
 from __future__ import annotations
 
 import json
+from datetime import date, timedelta
 
 from ..common.http import PoliteSession
 
@@ -74,6 +75,48 @@ def fetch_opendatasoft(session: PoliteSession, url: str, where: str) -> list[dic
             r["_lat"], r["_lon"] = gp["lat"], gp["lon"]
         r.pop("geom", None)  # large geometry blob; the point is enough
     return _dedupe(rows)
+
+
+def fetch_socrata(session: PoliteSession, url: str, where: str, fields: list[str], date_field: str,
+                  recent_days: int, page_size: int = 5000, max_pages: int = 20) -> list[dict]:
+    """Socrata SODA endpoint (Calgary, Edmonton). Asks only for the mapped fields and for licences dated in the
+    last recent_days, so a large city stays a small download."""
+    floor = (date.today() - timedelta(days=recent_days)).isoformat()
+    rows: list[dict] = []
+    for page in range(max_pages):
+        params = {"$select": ",".join(fields), "$where": f"({where}) AND {date_field} >= '{floor}'",
+                  "$order": f"{date_field} DESC", "$limit": page_size, "$offset": page * page_size}
+        resp = session.get(url, params=params)
+        if resp.status_code != 200:
+            raise SourceError(f"HTTP {resp.status_code} from {url}: {resp.text[:200]}")
+        batch = resp.json()
+        rows += batch
+        if len(batch) < page_size:
+            return _dedupe(rows)
+    raise SourceError(f"{url}: stopped after {max_pages} pages")
+
+
+def fetch_ckan(session: PoliteSession, url: str, resource_id: str, filters: dict, fields: list[str], date_field: str,
+               recent_days: int, skip_if: str | None = None, page_size: int = 1000, max_pages: int = 30) -> list[dict]:
+    """CKAN datastore (Toronto). Sorted newest first and paged until rows are older than recent_days. Only the
+    mapped fields are requested: Toronto's table also holds owner names and phone numbers, which are never read.
+    skip_if: a field that marks a row as no longer active (e.g. a cancel date)."""
+    floor = (date.today() - timedelta(days=recent_days)).isoformat()
+    want = list(dict.fromkeys(fields + ([skip_if] if skip_if else [])))
+    rows: list[dict] = []
+    for page in range(max_pages):
+        resp = session.get(url, params={"id": resource_id, "filters": json.dumps(filters), "fields": ",".join(want),
+                                        "sort": f"{date_field} desc", "limit": page_size, "offset": page * page_size})
+        if resp.status_code != 200:
+            raise SourceError(f"HTTP {resp.status_code} from {url}")
+        batch = resp.json()["result"]["records"]
+        for r in batch:
+            r.pop("_id", None)
+        fresh = [r for r in batch if (r.get(date_field) or "") >= floor]
+        rows += [r for r in fresh if not (skip_if and r.get(skip_if))]
+        if len(fresh) < len(batch) or len(batch) < page_size:
+            return _dedupe(rows)
+    raise SourceError(f"{url}: stopped after {max_pages} pages")
 
 
 def _point(geom) -> tuple[float | None, float | None]:

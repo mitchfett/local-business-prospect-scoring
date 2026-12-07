@@ -18,7 +18,7 @@ from ..common.config import DATA_RAW, load_yaml
 from ..common.db import connect, now_iso
 from ..common.http import PoliteSession
 from .adapters import map_row
-from .fetchers import SourceError, fetch_arcgis, fetch_opendatasoft
+from .fetchers import SourceError, fetch_arcgis, fetch_ckan, fetch_opendatasoft, fetch_socrata
 
 UPSERT = """
 INSERT INTO licence_records (record_id, city, licence_id, name, trade_name, address, postal_code, status,
@@ -39,6 +39,12 @@ def fetch_city(session: PoliteSession, cfg: dict) -> list[dict]:
                             cfg.get("order_field", "OBJECTID"))
     if cfg["type"] == "opendatasoft":
         return fetch_opendatasoft(session, cfg["url"], cfg["where"])
+    fields = [f for src in cfg["field_map"].values() for f in (src if isinstance(src, list) else [src])]
+    if cfg["type"] == "socrata":
+        return fetch_socrata(session, cfg["url"], cfg["where"], fields, cfg["date_field"], cfg["recent_days"])
+    if cfg["type"] == "ckan":
+        return fetch_ckan(session, cfg["url"], cfg["resource_id"], cfg["filters"], fields, cfg["date_field"],
+                          cfg["recent_days"], cfg.get("skip_if"))
     raise ValueError(f"unsupported type {cfg['type']}")
 
 

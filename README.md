@@ -70,7 +70,7 @@ POST /analyze   {"url": "https://meneds.ca/"}   header X-API-Key
 
 Run locally: `ANALYZER_API_KEY=... uvicorn api.main:app`. Deployed on Railway with `railway.toml`.
 
-The same analysis feeds HubSpot (`src/gtm/`): a weekly job turns new restaurant licences into HubSpot companies (website found and checked, analysed, scored), and an hourly job analyses any company someone gives a website in HubSpot. Re-runs never duplicate a company: each carries a unique sync key.
+The same analysis feeds HubSpot (`src/gtm/`): a weekly job turns new restaurant licences (nine Metro Vancouver cities plus Calgary, Edmonton and Toronto) into HubSpot companies (website found and checked, analysed, scored), and an hourly job analyses any company someone gives a website in HubSpot. Re-runs never duplicate a company: each carries a unique sync key.
 
 **HubSpot and Salesforce.** The pipeline writes through one CRM interface (`src/gtm/crm.py`), so the same run can land restaurants as HubSpot companies, Salesforce Leads, or both (`CRMS=hubspot,salesforce`). Each restaurant is analysed once and each brief written once, whichever CRMs receive it. The Salesforce side is defined in config like HubSpot's (`config/salesforce.yaml`): custom Lead fields with External IDs for upserts, a permission set for field access, and login through an External Client App using the OAuth client credentials flow.
 
@@ -158,6 +158,7 @@ python -m src.extraction.verify data/raw/extraction/ai_review_v1.json
 python -m src.scoring.build
 python -m src.scoring.score --version v1.3
 python -m src.gtm.pipeline --dry-run          # weekly licence -> HubSpot job (see src/gtm/pipeline.py)
+python -m src.gtm.pipeline --days 90 --dry-run   # look back 90 days instead of 45 (or set LOOKBACK_DAYS, 1-365)
 python -m src.brief saas example.com           # account brief for any B2B company
 python -m src.gtm.salesforce --setup           # create the Salesforce Lead fields + permission set (safe to re-run)
 python -m src.gtm.crm copy hubspot salesforce  # bring existing pipeline records into Salesforce

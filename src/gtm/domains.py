@@ -18,7 +18,8 @@ GENERIC = {"the", "and", "restaurant", "restaurants", "cafe", "café", "kitchen"
            "holdings", "enterprises", "group", "of", "a", "on", "at", "by", "n"}
 CITY_LABEL = {"vancouver": "vancouver", "coquitlam": "coquitlam", "new_westminster": "new westminster",
               "port_moody": "port moody", "maple_ridge": "maple ridge", "burnaby": "burnaby", "surrey": "surrey",
-              "langley_township": "langley", "delta": "delta"}
+              "langley_township": "langley", "delta": "delta", "calgary": "calgary", "edmonton": "edmonton",
+              "toronto": "toronto"}
 PARKED = re.compile(r"domain (is )?for sale|buy this domain|parked (free|domain)|this domain may be for sale|"
                     r"godaddy|sedo|hugedomains|future home of", re.I)
 TLDS = (".ca", ".com")

@@ -43,6 +43,18 @@ Open government data: may be stored and published with attribution. Endpoints fi
 | Richmond | Monthly PDF | NAICS 7225 | Yes | deferred | 4–6 week lag; PDF parser not yet built. |
 | City of North Vancouver | Monthly PDF | text match | No | deferred | Cumulative list, no dates. |
 
+**Undated cities in the weekly CRM pipeline (2026-12-07):** Burnaby, Surrey, Township of Langley and Delta count a licence as new when it isn't in the 2026-11-25 list. That list is committed as hashes only (`config/licence_baseline.json`: licence id, name + house number, and name), so the job needs no storage and no business names are published.
+
+**Beyond Metro Vancouver (added 2026-12-07, CRM pipeline only).** Only the last 400 days are downloaded, and only the mapped fields.
+
+| City | Platform | Restaurant filter | Date used | New restaurant licences, 45 days to 2026-12-07 | Licence / notes |
+|---|---|---|---|---:|---|
+| Calgary | Socrata (`vdjc-pybd`) | `FOOD SERVICE - PREMISES`, without a retail dealer licence | `first_iss_dt` (first issued) | 61 | Open Government Licence – City of Calgary. |
+| Edmonton | Socrata (`qhi4-bdpu`) | `Restaurant or Food Service` | `originalissuedate` | 47 | Open Government Licence – City of Edmonton. Active licences only. |
+| Toronto | CKAN datastore (Municipal Licensing & Standards) | `EATING OR DRINKING ESTABLISHMENT` (includes bars) | `Issued` | 153 | Open Government Licence – Toronto. The table also has owner names and phone numbers; those columns are never requested. Cancelled licences skipped. |
+
+Counts are after removing national chains.
+
 Not available as licence data (covered by Google discovery only): Port Coquitlam, District of North Vancouver, West Vancouver, City of Langley, Pitt Meadows, White Rock.
 
 ## Data sources in use

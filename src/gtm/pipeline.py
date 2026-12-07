@@ -15,12 +15,14 @@ Websites are found by guessing domains, then (with BRAVE_API_KEY) by web search,
 deciding only the cases the rules can't. Each newly scored company then gets an account brief (src/brief/). Records still waiting for a website are searched again each week once
 their last check is RECHECK_DAYS old, since many restaurants put a site up after they open.
 
-Only cities that publish licence dates are used (see src/licences/new_openings.py). A licence without a trade
+Cities that publish licence dates use them; the others (Burnaby, Surrey, Township of Langley, Delta) count a licence
+as new when it isn't in a committed baseline list (see src/licences/new_openings.py). A licence without a trade
 name is skipped when its legal name doesn't look like a company: those can be a sole proprietor's own name.
 """
 from __future__ import annotations
 
 import argparse
+import os
 import re
 import sys
 import uuid
@@ -32,17 +34,32 @@ from ..collection.websites import SiteCollector
 from ..common.config import ROOT, load_yaml
 from ..common.db import connect
 from ..discovery.screen import chain_match
-from ..licences.new_openings import candidates
+from ..licences.new_openings import UNDATED, candidates, load_baseline, undated_candidates
 from ..licences.run import run as fetch_licences
 from .domains import CITY_LABEL, find_website
 from .crm import CRM, CRMError, calls_text, open_all
 from .sync import analyze_url, log_conn, upsert
 
-DATED_CITIES = ["vancouver", "coquitlam", "new_westminster", "port_moody", "maple_ridge"]
+DATED_CITIES = ["vancouver", "coquitlam", "new_westminster", "port_moody", "maple_ridge", "calgary", "edmonton",
+                "toronto"]
 CORPORATE = re.compile(r"\b(ltd|inc|corp|corporation|limited|llp|co)\b\.?|\d{6,}", re.I)
 
 
 RECHECK_DAYS = 28
+DEFAULT_LOOKBACK = 45
+MAX_LOOKBACK = 365            # the city feeds are downloaded 400 days back (recent_days in licence_sources.yaml)
+
+
+def lookback_days(value: str | int | None = None) -> int:
+    """How many days back a licence counts as a new opening: --days, else the LOOKBACK_DAYS setting, else 45."""
+    raw = value if value not in (None, "") else os.environ.get("LOOKBACK_DAYS") or DEFAULT_LOOKBACK
+    try:
+        days = int(raw)
+    except ValueError:
+        raise ValueError(f"LOOKBACK_DAYS must be a whole number of days, got {raw!r}") from None
+    if not 1 <= days <= MAX_LOOKBACK:
+        raise ValueError(f"look-back must be 1-{MAX_LOOKBACK} days, got {days}")
+    return days
 
 
 def tried_text(tried: list) -> str:
@@ -62,6 +79,19 @@ def licence_date(r: dict) -> str | None:
     """The licence's most recent date (issued or applied), YYYY-MM-DD."""
     ds = [d[:10] for d in (r.get("issued_date"), r.get("application_date")) if d and re.match(r"\d{4}-\d\d-\d\d", d)]
     return max(ds) if ds else None
+
+
+def interleave(cands: list[dict]) -> list[dict]:
+    """Take turns between cities, newest licence first within each, so the per-run limit can't be used up by one
+    city's backlog (Vancouver's used to fill every run, so the other cities were never reached)."""
+    by_city: dict[str, list[dict]] = {}
+    for r in sorted(cands, key=lambda r: licence_date(r) or "", reverse=True):
+        by_city.setdefault(r["city"], []).append(r)
+    out, queues = [], list(by_city.values())
+    while queues:
+        out += [q.pop(0) for q in queues]
+        queues = [q for q in queues if q]
+    return out
 
 
 def as_list(crms) -> list[CRM]:
@@ -200,7 +230,6 @@ def run_recheck(hs: CRM, make_fetch, search, judge, days: int, limit: int, dry_r
 def finders(use_search: bool, use_llm: bool):
     """Search and judge, each only when its key is set (and not switched off), so the job degrades gracefully."""
     from .search import BraveSearch, ClaudeJudge
-    import os
     search = BraveSearch() if use_search and os.environ.get("BRAVE_API_KEY") else None
     judge = ClaudeJudge() if search and use_llm and os.environ.get("ANTHROPIC_API_KEY") else None
     return search, judge
@@ -211,9 +240,10 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--queue", action="store_true",
                     help="only analyse companies given a website in the CRM (the frequent job); skip licences")
-    ap.add_argument("--since", default=(date.today() - timedelta(days=45)).isoformat())
-    ap.add_argument("--limit", type=int, default=40, help="max new licences (or queued companies) per run")
-    ap.add_argument("--cities", nargs="*", default=DATED_CITIES)
+    ap.add_argument("--days", type=int, help=f"look-back window in days (default: LOOKBACK_DAYS or {DEFAULT_LOOKBACK})")
+    ap.add_argument("--since", help="exact cutoff date (ISO); overrides --days")
+    ap.add_argument("--limit", type=int, default=60, help="max new licences (or queued companies) per run")
+    ap.add_argument("--cities", nargs="*", default=DATED_CITIES + UNDATED)
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--recheck-only", action="store_true", help="skip new licences; only re-search waiting records")
     ap.add_argument("--recheck-days", type=int, default=RECHECK_DAYS,
@@ -223,6 +253,7 @@ def main(argv=None) -> int:
     ap.add_argument("--no-briefs", action="store_true", help="skip account briefs for newly scored companies")
     ap.add_argument("--crms", help="override the CRMS setting, e.g. hubspot,salesforce")
     a = ap.parse_args(argv)
+    a.since = a.since or (date.today() - timedelta(days=lookback_days(a.days))).isoformat()
 
     crms = open_all(a.crms)               # fail on a missing key before any download
     analyze = memo(analyze_url)
@@ -265,7 +296,8 @@ def main(argv=None) -> int:
     if all(h["status"] == "ERROR" for h in health):
         print("every licence source failed; stopping")
         return 2
-    cands = candidates(conn, a.since, load_yaml("chains")["chains"])
+    chains = load_yaml("chains")["chains"]
+    cands = interleave(candidates(conn, a.since, chains) + undated_candidates(conn, load_baseline(), chains))
     print(f"{len(cands)} new-opening candidates since {a.since}")
 
     counts: dict[str, int] = {}

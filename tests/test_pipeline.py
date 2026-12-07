@@ -138,3 +138,23 @@ def test_queue_skips_crm_sample_records(monkeypatch):
     hs.search_companies = lambda groups, props, limit: [{"id": "9", "properties": hs.companies["9"]}]
     monkeypatch.setattr(pipeline, "analyze_url", lambda url: (_ for _ in ()).throw(AssertionError("analysed")))
     assert pipeline.run_queue(hs, 10, dry_run=False) == {"skipped_vendor_sample": 1}
+
+
+def test_interleave_takes_turns_between_cities_newest_first():
+    c = [{"city": "vancouver", "issued_date": f"2026-11-{d:02d}"} for d in (1, 2, 3)] + \
+        [{"city": "coquitlam", "issued_date": "2026-10-01"}, {"city": "port_moody", "application_date": "2026-11-20"}]
+    out = pipeline.interleave(c)
+    assert [r["city"] for r in out[:3]] == ["port_moody", "vancouver", "coquitlam"]
+    assert [r["issued_date"] for r in out if r["city"] == "vancouver"] == ["2026-11-03", "2026-11-02", "2026-11-01"]
+
+
+def test_lookback_comes_from_flag_then_setting_then_default(monkeypatch):
+    import pytest
+    monkeypatch.delenv("LOOKBACK_DAYS", raising=False)
+    assert pipeline.lookback_days() == 45
+    monkeypatch.setenv("LOOKBACK_DAYS", "90")
+    assert pipeline.lookback_days() == 90 and pipeline.lookback_days(30) == 30
+    for bad in ("0", "400", "two weeks"):
+        monkeypatch.setenv("LOOKBACK_DAYS", bad)
+        with pytest.raises(ValueError):
+            pipeline.lookback_days()

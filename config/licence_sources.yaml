@@ -161,3 +161,60 @@ sources:
   north_vancouver_city:
     type: deferred
     reason: Monthly cumulative PDF with no dates; needs a PDF parser and month-over-month diff.
+
+  # ---- Beyond Metro Vancouver (added 2026-12-07). Dated feeds; only the last recent_days are downloaded. ----
+  calgary:
+    type: socrata
+    url: https://data.calgary.ca/resource/vdjc-pybd.json
+    # Food service premises; licences that also carry a retail dealer licence (grocery, convenience) are left out.
+    where: "licencetypes like '%FOOD SERVICE - PREMISES%' AND licencetypes not like '%RETAIL DEALER%'"
+    date_field: first_iss_dt
+    recent_days: 400
+    dated: true
+    segment: other
+    field_map:
+      licence_id: getbusid
+      trade_name: tradename
+      address: [address]
+      status: jobstatusdesc
+      issued_date: first_iss_dt
+      category: licencetypes
+      local_area: comdistnm
+
+  edmonton:
+    type: socrata
+    url: https://data.edmonton.ca/resource/qhi4-bdpu.json
+    where: "business_licence_category like '%Restaurant or Food Service%'"
+    date_field: originalissuedate
+    recent_days: 400
+    dated: true
+    segment: other
+    field_map:
+      licence_id: externalid
+      trade_name: business_name
+      address: [business_address]
+      issued_date: originalissuedate
+      category: business_licence_category
+      local_area: neighbourhood
+      lat: latitude
+      lon: longitude
+
+  toronto:
+    type: ckan
+    url: https://ckan0.cf.opendata.inter.prod-toronto.ca/api/3/action/datastore_search
+    resource_id: 169e90ba-3ae0-43dd-8b2f-919e87002f50
+    # The table also has owner names and phone numbers; only the fields below are requested.
+    # The category covers bars as well as restaurants.
+    filters: {"Category": "EATING OR DRINKING ESTABLISHMENT"}
+    date_field: Issued
+    recent_days: 400
+    skip_if: Cancel Date
+    dated: true
+    segment: other
+    field_map:
+      licence_id: "Licence No."
+      trade_name: "Operating Name"
+      address: ["Licence Address Line 1", "Licence Address Line 2"]
+      issued_date: Issued
+      category: Category
+      local_area: Ward

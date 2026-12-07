@@ -20,18 +20,34 @@ from __future__ import annotations
 
 import argparse
 import csv
+import hashlib
+import json
 import re
 import sqlite3
 from datetime import date
 
-from ..common.config import DATA_PROCESSED, DB_PATH, load_yaml
+from ..common.config import DATA_PROCESSED, DB_PATH, ROOT, load_yaml
 from ..common.normalize import norm_name
 from ..discovery.screen import chain_match
 
-CLOSED = {"gone out of business", "cancelled", "inactive", "closed", "expired", "refused", "withdrawn"}
+CLOSED = {"gone out of business", "cancelled", "inactive", "closed", "expired", "refused", "withdrawn",
+          "close in progress"}
 # Formats outside v1 scope (no fixed restaurant premises or not a restaurant), matched on name + category.
 NON_RESTAURANT = re.compile(r"\b(truck|mobile food|food vendor|convenience|grocery|food production|community kitchen|"
                             r"common kitchen|commissary|bike park|caterers?|catering)\b", re.I)
+
+
+# Undated cities: a licence counts as new when it isn't in the baseline list taken on BASELINE_DATE. The baseline
+# holds hashes only (no names), so it can live in the repo and the weekly job stays stateless; the CRM's unique
+# sync key stops a new licence being added twice.
+UNDATED = ["burnaby", "surrey", "langley_township", "delta"]
+BASELINE_PATH = ROOT / "config" / "licence_baseline.json"
+RESTAURANT_CATEGORY = re.compile(r"\b(restaurants?|food primary|eating|caf[eé]s?|coffee|full-serv|limited-serv|"
+                                 r"food services|drinking places)\b", re.I)      # word match: not 'Heating'
+
+
+def name_key(r) -> str:
+    return f"{r['city']}:{norm_name(_name(r))}"
 
 
 def display_name(raw: str) -> str:
@@ -71,12 +87,21 @@ def candidates(conn, cutoff: str, chains: list[str]) -> list[dict]:
         "new_westminster": lambda r: max(r["application_date"] or "", r["issued_date"] or "") >= cutoff,
         "port_moody": lambda r: (r["application_date"] or "") >= cutoff,
         "maple_ridge": lambda r: (r["issued_date"] or "") >= cutoff,
+        # first / original issue dates: a renewal keeps the original date, so these are new licences
+        "calgary": lambda r: (r["issued_date"] or "") >= cutoff,
+        "edmonton": lambda r: (r["issued_date"] or "") >= cutoff,
+        "toronto": lambda r: (r["issued_date"] or "") >= cutoff,
     }
     for city, ok in rules.items():
         for r in conn.execute("SELECT * FROM licence_records WHERE city=?", (city,)):
             if ok(r):
                 out.append(dict(r, rule=f"{city}: dated on/after cutoff"))
 
+    return screen(out, chains)
+
+
+def screen(out: list[dict], chains: list[str]) -> list[dict]:
+    """Drop closed, chain and non-restaurant rows, and repeats of a name within a city."""
     kept, seen = [], set()
     for r in out:
         if (r["status"] or "").lower() in CLOSED:
@@ -94,11 +119,68 @@ def candidates(conn, cutoff: str, chains: list[str]) -> list[dict]:
     return kept
 
 
+def street_number(address: str | None) -> str:
+    """The house number: the largest number in the address. Units and suite ranges ('CRU100-195') are smaller in
+    Metro Vancouver suburbs, so this survives the unit formatting changes some cities make between exports."""
+    nums = [int(n) for n in re.findall(r"\d+", address or "")]
+    return str(max(nums)) if nums else ""
+
+
+def loose_key(r) -> str:
+    return f"{r['city']}:{norm_name(_name(r))}|{street_number(r['address'])}"
+
+
+def stable_id(r) -> str:
+    """Record id for the CRM: the licence number where the city publishes one, else name + house number."""
+    return r["record_id"] if r["licence_id"] else loose_key(r)
+
+
+def digest(s: str) -> str:
+    return hashlib.sha256(s.encode()).hexdigest()[:16]
+
+
+def build_baseline(conn) -> dict:
+    conn.row_factory = sqlite3.Row
+    cities = {}
+    for city in UNDATED:
+        rows = conn.execute("SELECT * FROM licence_records WHERE city=?", (city,)).fetchall()
+        cities[city] = sorted({digest(k) for r in rows for k in (r["record_id"], loose_key(r), name_key(r))})
+    return cities
+
+
+def load_baseline(path=BASELINE_PATH) -> tuple[str, dict[str, set]]:
+    data = json.loads(path.read_text(encoding="utf-8"))
+    return data["as_of"], {c: set(v) for c, v in data["cities"].items()}
+
+
+def undated_candidates(conn, baseline: tuple[str, dict[str, set]], chains: list[str]) -> list[dict]:
+    """Restaurant licences in undated cities that weren't in the baseline list."""
+    conn.row_factory = sqlite3.Row
+    as_of, known = baseline
+    out = []
+    for city, seen in known.items():
+        for r in conn.execute("SELECT * FROM licence_records WHERE city=?", (city,)):
+            # known if its id, name + house number, or name was on the list (addresses get corrected between exports)
+            if {digest(r["record_id"]), digest(loose_key(r)), digest(name_key(r))} & seen:
+                continue
+            if not RESTAURANT_CATEGORY.search(r["category"] or ""):
+                continue
+            out.append(dict(r, record_id=stable_id(r), rule=f"{city}: not in the {as_of} licence list"))
+    return screen(out, chains)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--since", default="2026-06-01", help="cutoff date (ISO)")
+    ap.add_argument("--build-baseline", metavar="AS_OF",
+                    help="write config/licence_baseline.json from the local licence table (undated cities)")
     args = ap.parse_args()
     conn = sqlite3.connect(f"file:{DB_PATH}?mode=ro", uri=True)
+    if args.build_baseline:
+        cities = build_baseline(conn)
+        BASELINE_PATH.write_text(json.dumps({"as_of": args.build_baseline, "cities": cities}, indent=0), encoding="utf-8")
+        print({c: len(v) for c, v in cities.items()}, "->", BASELINE_PATH)
+        return
     rows = candidates(conn, args.since, load_yaml("chains")["chains"])
     path = DATA_PROCESSED / "new_opening_candidates.csv"
     cols = ["record_id", "city", "display_name", "trade_name", "name", "address", "status", "issued_date", "application_date", "category",
