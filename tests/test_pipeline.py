@@ -131,3 +131,10 @@ def test_claude_judge_rejects_answers_outside_the_candidates():
     assert ClaudeJudge(client)("X", "Vancouver", None, cand)["domain"] is None
     reply.stop_reason = "refusal"
     assert ClaudeJudge(client)("X", "Vancouver", None, cand)["domain"] is None
+
+
+def test_queue_skips_crm_sample_records(monkeypatch):
+    hs = FakeHS({"9": {"domain": "hubspot.com", "name": "HubSpot"}})
+    hs.search_companies = lambda groups, props, limit: [{"id": "9", "properties": hs.companies["9"]}]
+    monkeypatch.setattr(pipeline, "analyze_url", lambda url: (_ for _ in ()).throw(AssertionError("analysed")))
+    assert pipeline.run_queue(hs, 10, dry_run=False) == {"skipped_vendor_sample": 1}

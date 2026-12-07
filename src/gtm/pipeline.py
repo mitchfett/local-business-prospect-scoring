@@ -113,6 +113,10 @@ QUEUE_FILTERS = [
 ]
 
 
+# Sample records the CRMs create on signup (HubSpot adds a "HubSpot" company): never restaurants.
+VENDOR_SAMPLE_DOMAINS = {"hubspot.com", "salesforce.com"}
+
+
 def memo(fn):
     """fn with results kept for the rest of the run, so a site in two CRMs is analysed (or searched) once."""
     cache: dict = {}
@@ -131,6 +135,9 @@ def run_queue(hs: CRM, limit: int, dry_run: bool, analyze=None) -> dict:
     counts: dict[str, int] = {}
     for c in todo:
         p = c["properties"]
+        if (p.get("domain") or "").lower().removeprefix("www.") in VENDOR_SAMPLE_DOMAINS:
+            counts["skipped_vendor_sample"] = counts.get("skipped_vendor_sample", 0) + 1
+            continue
         result = analyze("https://" + p["domain"])
         try:
             out = upsert(hs, result, licence_id=p.get("ra_licence_id") or None, dry_run=dry_run)
