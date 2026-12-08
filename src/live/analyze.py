@@ -24,6 +24,7 @@ from bs4 import BeautifulSoup
 
 from ..collection.fingerprints import detect, load_fingerprints
 from ..collection.order_links import DIRECTORY_DOMAINS, ORDER_TEXT, classify
+from .contacts import business_email, contact_link
 from ..collection.websites import APP_LINK, KEYWORDS, MAX_SUBPAGES, SKIP_DOMAINS, SUBPAGE_HINT, SiteCollector, _excerpt
 from ..common.http import PoliteSession
 from requests.adapters import HTTPAdapter
@@ -265,6 +266,17 @@ def analyze(url: str, run_pagespeed: bool = False, session: PoliteSession | None
     S["owner_customer"] = Signal("owner_customer", "Uses Owner already", "yes" if owner else "no",
                                  "found" if owner else "not_found",
                                  [{"url": site_providers["owner"]["pages"][0], "detail": "Owner assets"}] if owner else [])
+
+    # The restaurant's own published business email (role inbox or own domain; never guessed).
+    be = business_email(pages, pages[0].url, rep.site_name)
+    if be is None and (cu := contact_link(pages)):       # one extra fetch, only when the email is still missing
+        r, _ = col.fetch(cu)
+        if r is not None:
+            extra = Page(r.url, r.text, BeautifulSoup(r.text, "html.parser").get_text(" ", strip=True))
+            be = business_email([extra], pages[0].url, rep.site_name)
+    S["business_email"] = Signal("business_email", "Published business email", be[0] if be else "not_found",
+                                 "found" if be else "not_found",
+                                 [{"url": be[1], "detail": "published on the restaurant's own site"}] if be else [])
 
     # Search basics.
     seo = check_pages(pages[0].url, [({"url": p.url, "text_chars": len(p.text)}, BeautifulSoup(p.html, "html.parser"))

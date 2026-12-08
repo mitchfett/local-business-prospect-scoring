@@ -25,7 +25,7 @@ from .mapping import changed, domain_of, to_properties
 
 LOG_DB = ROOT / "database" / "gtm.db"
 READ_PROPS = ["name", "domain", "city", "address", "description", "ra_fit_score", "ra_tier", "ra_confidence", "ra_ordering", "ra_sync_key",
-              "ra_retention_signals", "ra_analysis_status", "ra_model_version", "ra_licence_id"]
+              "ra_retention_signals", "ra_analysis_status", "ra_model_version", "ra_licence_id", "ra_business_email"]
 
 
 def log_conn(path=LOG_DB) -> sqlite3.Connection:

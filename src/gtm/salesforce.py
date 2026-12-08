@@ -27,8 +27,9 @@ from .crm import CRMError
 
 API = "v68.0"
 # Pipeline property -> standard Lead field, and the standard fields' length limits.
-STANDARD = {"name": "Company", "domain": "Website", "city": "City", "address": "Street", "description": "Description"}
-STANDARD_LENGTH = {"Company": 255, "Website": 255, "City": 40, "Street": 255, "Description": 32000}
+STANDARD = {"name": "Company", "domain": "Website", "city": "City", "address": "Street", "description": "Description",
+            "ra_business_email": "Email"}
+STANDARD_LENGTH = {"Company": 255, "Website": 255, "City": 40, "Street": 255, "Description": 32000, "Email": 80}
 # Lead requires a last name. Licence holder names can be private people and are never copied in.
 NO_CONTACT = "(contact unknown)"
 # The REST API applies the active Lead assignment rule to creates AND updates unless told otherwise.

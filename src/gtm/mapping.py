@@ -84,6 +84,8 @@ def to_properties(result: dict, now: datetime | None = None) -> dict:
         "ra_ordering": ordering_text(s), "ra_retention_signals": retention_values(s),
         "description": description(result),
     })
+    if s.get("business_email"):          # only ever add or update; a page that stops listing it does not wipe it
+        props["ra_business_email"] = s["business_email"]
     return props
 
 

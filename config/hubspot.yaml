@@ -36,6 +36,11 @@ properties:
     options: [loyalty_found, loyalty_not_found, loyalty_unknown,
               email_found, email_not_found, email_unknown,
               app_found, app_not_found, app_unknown]
+  - name: ra_business_email
+    label: Published business email
+    type: string
+    fieldType: text
+    description: "The restaurant's own published inbox (info@, catering@ or its own domain), read from its website. Never guessed or bought."
   - name: ra_analysis_status
     label: Analysis status
     type: enumeration

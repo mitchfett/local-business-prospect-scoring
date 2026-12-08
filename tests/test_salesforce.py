@@ -15,7 +15,9 @@ def test_field_metadata_for_each_type():
 
 
 def test_hubspot_and_salesforce_configs_cover_the_same_fields():
-    hs = {p["name"].removeprefix("ra_") for p in load_yaml("hubspot")["properties"]}
+    from src.gtm.salesforce import STANDARD
+    # a HubSpot custom property either has a Salesforce custom field or maps to a standard Lead field (e.g. Email)
+    hs = {p["name"].removeprefix("ra_") for p in load_yaml("hubspot")["properties"] if p["name"] not in STANDARD}
     sf = {f["name"].removeprefix("RA_").lower() for f in load_yaml("salesforce")["fields"]}
     assert hs == sf
 

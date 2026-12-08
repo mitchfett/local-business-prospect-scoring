@@ -99,6 +99,7 @@ def flatten(rep: Report, score: dict) -> dict:
         "sells_franchises": state("franchising"),
         "already_owner_customer": S["owner_customer"].value == "yes" if "owner_customer" in S else None,
         "evidence_url": first_ev,
+        "business_email": val("business_email"),
     }
 
 
