@@ -51,6 +51,11 @@ properties:
     label: Last analysed
     type: datetime
     fieldType: date
+  - name: ra_disqualified
+    label: Disqualified (reason)
+    type: string
+    fieldType: text
+    description: "Set by hand when a record should not be worked: chain, not a restaurant. Empty = a live prospect. The pipeline never writes it."
   - name: ra_model_version
     label: Scoring model version
     type: string

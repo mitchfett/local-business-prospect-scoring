@@ -48,6 +48,10 @@ fields:
   - name: RA_Last_Analyzed
     label: Last analysed
     type: DateTime
+  - name: RA_Disqualified
+    label: Disqualified (reason)
+    type: Text
+    length: 100
   - name: RA_Model_Version
     label: Scoring model version
     type: Text
