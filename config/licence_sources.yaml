@@ -166,8 +166,11 @@ sources:
   calgary:
     type: socrata
     url: https://data.calgary.ca/resource/vdjc-pybd.json
-    # Food service premises; licences that also carry a retail dealer licence (grocery, convenience) are left out.
-    where: "licencetypes like '%FOOD SERVICE - PREMISES%' AND licencetypes not like '%RETAIL DEALER%'"
+    # Calgary issues one licence per business listing every activity, and any business that serves food or drink
+    # carries FOOD SERVICE - PREMISES (a nail salon serving wine, a golf simulator, a retirement residence). Licences
+    # that also carry a non-restaurant activity are left out: retail (grocery, convenience), personal service, massage,
+    # entertainment, arcade, school, charity, and alcohol sold as an "accessory" to another business. Added 2026-12-08.
+    where: "licencetypes like '%FOOD SERVICE - PREMISES%' AND licencetypes not like '%RETAIL DEALER%' AND licencetypes not like '%PERSONAL SERVICE%' AND licencetypes not like '%(ACCESSORY)%' AND licencetypes not like '%MASSAGE%' AND licencetypes not like '%ENTERTAINMENT ESTABLISHMENT%' AND licencetypes not like '%AMUSEMENT ARCADE%' AND licencetypes not like '%SCHOOL%' AND licencetypes not like '%CHARITABLE%'"
     date_field: first_iss_dt
     recent_days: 400
     dated: true

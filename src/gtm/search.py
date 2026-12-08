@@ -26,7 +26,10 @@ NOT_OWN_SITE = re.compile(
     r"reddit|wikipedia|dailyhive|vancouverisawesome|straight|bcbusiness|eater|timeout|scoutmagazine|"
     r"vancouversun|theprovince|globalnews|ctvnews|cbc|citynews|tricitynews|newwestrecord|mapleridgenews|"
     r"indeed|glassdoor|bizapedia|opencorporates|cylex|hotfrog|n49|nicelocal|bbb|trustpilot|"
-    r"chamberofcommerce|cityof\w*|gov)\.[a-z.]+$", re.I)
+    r"chamberofcommerce|cityof\w*|gov|"
+    # Alberta and Ontario listings and news, added 2026-12-08 after the first 45-day pass
+    r"\w*cityguide|allseniorscare|seniorly|blogto|torontolife|narcity|thestar|torontosun|calgaryherald|"
+    r"edmontonjournal|avenuecalgary|avenueedmonton|calgary|edmonton|toronto)\.[a-z.]+$", re.I)
 
 
 class BraveSearch:
