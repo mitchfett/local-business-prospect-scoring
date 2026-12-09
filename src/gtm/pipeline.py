@@ -3,6 +3,7 @@
     python -m src.gtm.pipeline --dry-run          # everything except the HubSpot writes
     python -m src.gtm.pipeline                    # default: licences from the last 45 days, up to 40 new ones
     python -m src.gtm.pipeline --queue            # companies given a website in HubSpot since the last run
+    python -m src.gtm.pipeline --established 500 --cities vancouver --no-briefs   # outreach test control group
     python -m src.gtm.pipeline --recheck-only --recheck-days 0 --dry-run   # re-search every needs_website record
 
 Stateless, so it can run as a Railway cron job with no disk: licences are fetched into an in-memory database each
@@ -34,7 +35,7 @@ from ..collection.websites import SiteCollector
 from ..common.config import ROOT, load_yaml
 from ..common.db import connect
 from ..discovery.screen import chain_match
-from ..licences.new_openings import UNDATED, candidates, load_baseline, undated_candidates
+from ..licences.new_openings import UNDATED, candidates, established, load_baseline, undated_candidates
 from ..licences.run import run as fetch_licences
 from .domains import CITY_LABEL, find_website
 from .crm import CRM, CRMError, calls_text, open_all
@@ -120,7 +121,7 @@ def process(crms, r: dict, fetch, dry_run: bool, search=None, judge=None) -> dic
         return {"licence": lic, "outcome": "already_in_crm"}
     city = CITY_LABEL.get(r["city"], r["city"]).title()
     site = find_website(name, r["city"], r.get("address"), fetch, search, judge)
-    extra = {"address": r.get("address"), "ra_licence_date": lic_date}
+    extra = {"address": r.get("address"), "ra_licence_date": lic_date, "ra_lane": r.get("lane", "new_opening")}
     if site["url"]:
         result = analyze_url(site["url"])
         out = upsert_all(missing, result, dry_run, licence_id=lic, name=name, city=city, extra=extra)
@@ -251,6 +252,8 @@ def main(argv=None) -> int:
     ap.add_argument("--no-search", action="store_true", help="guess domains only (the old behaviour)")
     ap.add_argument("--no-llm", action="store_true", help="search, but leave unclear cases for a person")
     ap.add_argument("--no-briefs", action="store_true", help="skip account briefs for newly scored companies")
+    ap.add_argument("--established", type=int, metavar="N",
+                    help="instead of new licences: a fixed random sample of N established Vancouver restaurants")
     ap.add_argument("--crms", help="override the CRMS setting, e.g. hubspot,salesforce")
     a = ap.parse_args(argv)
     a.since = a.since or (date.today() - timedelta(days=lookback_days(a.days))).isoformat()
@@ -297,8 +300,12 @@ def main(argv=None) -> int:
         print("every licence source failed; stopping")
         return 2
     chains = load_yaml("chains")["chains"]
-    cands = interleave(candidates(conn, a.since, chains) + undated_candidates(conn, load_baseline(), chains))
-    print(f"{len(cands)} new-opening candidates since {a.since}")
+    if a.established:
+        cands = [dict(r, lane="established") for r in established(conn, chains, a.established)]
+        print(f"{len(cands)} established Vancouver restaurants (random sample)")
+    else:
+        cands = interleave(candidates(conn, a.since, chains) + undated_candidates(conn, load_baseline(), chains))
+        print(f"{len(cands)} new-opening candidates since {a.since}")
 
     counts: dict[str, int] = {}
     processed = 0

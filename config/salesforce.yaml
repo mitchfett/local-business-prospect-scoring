@@ -48,6 +48,10 @@ fields:
   - name: RA_Last_Analyzed
     label: Last analysed
     type: DateTime
+  - name: RA_Lane
+    label: Lead lane
+    type: Picklist
+    values: [new_opening, established]
   - name: RA_Disqualified
     label: Disqualified (reason)
     type: Text

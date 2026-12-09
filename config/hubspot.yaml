@@ -51,6 +51,12 @@ properties:
     label: Last analysed
     type: datetime
     fieldType: date
+  - name: ra_lane
+    label: Lead lane
+    type: enumeration
+    fieldType: select
+    description: "new_opening = found from a recent licence; established = a sampled restaurant open a year or more (outreach test group)."
+    options: [new_opening, established]
   - name: ra_disqualified
     label: Disqualified (reason)
     type: string

@@ -119,6 +119,24 @@ def screen(out: list[dict], chains: list[str]) -> list[dict]:
     return kept
 
 
+def established(conn, chains: list[str], n: int, seed: int = 7) -> list[dict]:
+    """Vancouver restaurants open at least a year: an issued licence in the current folder year whose name was also
+    licensed in an earlier year (the renewals the new-opening rule removes). A fixed random sample of n, so the
+    'established' group of an outreach test isn't biased towards any neighbourhood or name order."""
+    import random
+    conn.row_factory = sqlite3.Row
+    cur_year = str(date.today().year)[2:]
+    van = conn.execute("SELECT * FROM licence_records WHERE city='vancouver'").fetchall()
+    earlier = {norm_name(nm) for r in van if (r["licence_id"] or "")[:2] < cur_year
+               for nm in (r["trade_name"], r["name"]) if nm}
+    out = [dict(r, rule="vancouver: established (licensed in an earlier year)") for r in van
+           if (r["licence_id"] or "")[:2] == cur_year and (r["status"] or "").lower() == "issued"
+           and (norm_name(r["trade_name"]) in earlier or norm_name(r["name"]) in earlier)]
+    kept = screen(out, chains)
+    random.Random(seed).shuffle(kept)
+    return kept[:n]
+
+
 def street_number(address: str | None) -> str:
     """The house number: the largest number in the address. Units and suite ranges ('CRU100-195') are smaller in
     Metro Vancouver suburbs, so this survives the unit formatting changes some cities make between exports."""
