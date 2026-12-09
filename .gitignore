@@ -29,3 +29,6 @@ data/processed/*.csv
 
 # Generated account briefs (copied web snippets about real companies): keep local
 reports/briefs/
+
+logs/
+reports/outreach/
