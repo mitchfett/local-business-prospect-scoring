@@ -1,0 +1,27 @@
+# Candidate v2 ordering values. Written 2026-12-10 from the EARLY half of the Owner backtest only
+# (customers whose first Owner capture is before 2025-07-01: 75 customers, 218 matched controls).
+# The late half (156 customers, 443 controls) was not looked at while choosing these values; it is the test set.
+#
+# What changed and why: v1 assumed the biggest opportunity is a restaurant with no direct ordering
+# (marketplace-only / none found) and that POS-native ordering is a hard switch. In the early half, real Owner
+# customers were over-represented among restaurants that ALREADY had a standalone ordering tool (ChowNow,
+# DoorDash Storefront etc.: lift 1.5x, 3.9x with delivery apps) and under-represented among sites with no
+# ordering found (0.66x). Owner wins displacement deals more than greenfield ones, so v2 ranks a switchable
+# direct-ordering tool highest. Only the ordering_gap values change; every other weight stays as in v1.
+#
+# Status: candidate. config/scoring.yaml (v1) still drives the live tool and the Vancouver reports.
+
+model_version: v2-candidate
+split_date: "20250701"   # train = first Owner capture before this date, test = on or after
+
+ordering_gap:
+  standalone_with_marketplaces: 1.0
+  standalone: 0.85
+  pos_native_with_marketplaces: 0.8
+  marketplace_and_app: 0.7                     # not seen in the backtest; kept between its neighbours
+  storefront_delivery_plus_phone_pickup: 0.7   # not seen in the backtest
+  marketplace_only: 0.6                        # 3 customers, 0 controls in train: too few to move far
+  pos_native: 0.5
+  none_found: 0.4
+  not_observable: 0.5
+  unclear: 0.5
