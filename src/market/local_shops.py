@@ -41,7 +41,7 @@ SHOP_CHAINS = ["starbucks", "blenz", "waves coffee", "second cup", "bean around 
                "jugo juice", "freshii", "cold stone", "dairy queen", "marble slab", "menchies", "great clips",
                "first choice haircutters", "supercuts", "chatters", "magicuts", "fantastic sams", "petsmart",
                "pet valu", "bosleys", "indigo", "chapters", "lululemon", "aritzia", "shoppers drug mart",
-               "london drugs", "7 eleven", "circle k", "esso", "petro canada", "uniqlo", "h&m", "zara"]
+               "london drugs", "fresh slice", "theventi", "7 eleven", "circle k", "esso", "petro canada", "uniqlo", "h&m", "zara"]
 
 # Ordered: first match wins. (vertical, fit tier, pattern on the normalised name)
 RULES = [
@@ -123,9 +123,11 @@ def classify(rows: list[dict], chains: list[str]) -> list[dict]:
             else:
                 continue
         n_locs = locs[brand(s)]
-        out.append({"vertical": vertical, "tier": tier,
+        out.append({"licence": s.get("licencenumber"), "vertical": vertical, "tier": tier,
                     "chain": any(n.startswith(c) for c in chains) or n_locs >= 10,
-                    "multi_location": 3 <= n_locs < 10, "name": s["_name"], "licence_type": btype,
+                    "multi_location": 3 <= n_locs < 10, "name": s["_name"],
+                    "has_trade_name": bool(s.get("businesstradename")),
+                    "address": " ".join(x for x in (s.get("house"), s.get("street")) if x), "licence_type": btype,
                     "licence_subtype": s.get("businesssubtype"), "local_area": s.get("localarea"),
                     "employees": s.get("numberofemployees")})
     return out
