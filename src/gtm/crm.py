@@ -29,6 +29,21 @@ class CRMError(RuntimeError):
         self.status = status
 
 
+def is_full(e: CRMError) -> bool:
+    """The CRM refused a create because the account is at its record or storage limit (HubSpot's free CRM: 1,000
+    companies, answered with 402; Salesforce: STORAGE_LIMIT_EXCEEDED). Not a bug: the run carries on without it."""
+    text = str(e)
+    return e.status == 402 or "exceeded the limit" in text or "STORAGE_LIMIT_EXCEEDED" in text
+
+
+def waiting_names(value: str | None = None) -> set[str]:
+    """CRMs that also keep licences still waiting for a website (WAITING_CRMS, default salesforce). The others only
+    get companies whose website was found, so a capped CRM (HubSpot free: 1,000 companies) holds workable accounts.
+    The waiting list must live in a CRM because the weekly job has no disk."""
+    raw = value if value is not None else os.environ.get("WAITING_CRMS", "salesforce")
+    return {n.strip().lower() for n in raw.split(",") if n.strip()}
+
+
 class CRM(Protocol):
     name: str
     calls: int

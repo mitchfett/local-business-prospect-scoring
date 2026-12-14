@@ -42,17 +42,72 @@ def test_find_website_tries_until_match(monkeypatch):
     assert out["url"] == "https://makaam.ca/" and out["tried"][0] == ("makaammodernartisanthai.ca", "no DNS")
 
 
-def test_pipeline_creates_needs_website_record(monkeypatch):
-    monkeypatch.setattr(pipeline, "find_website", lambda *a, **k: {"url": None, "reason": "no guess matched",
-                                                              "tried": [("makaam.ca", "no DNS")]})
-    hs = FakeHS()
-    out = pipeline.process(hs, LIC, None, dry_run=False)
-    rec = hs.companies[out["hubspot_id"]]
-    assert out["outcome"] == "needs_website"
+NO_SITE = {"url": None, "reason": "no guess matched", "tried": [("makaam.ca", "no DNS")]}
+
+
+class FakeSF(FakeHS):
+    name = "salesforce"
+
+
+class FullHS(FakeHS):
+    """A HubSpot account at the free plan's 1,000-company limit."""
+
+    def create_company(self, props):
+        from src.gtm.hubspot import HubSpotError
+        raise HubSpotError(402, '{"message":"Portal 1 cannot create another COMPANY. It has exceeded the limit of 1000"}')
+
+
+def test_needs_website_goes_to_the_waiting_list_crm_only(monkeypatch):
+    monkeypatch.setattr(pipeline, "find_website", lambda *a, **k: NO_SITE)
+    hs, sf = FakeHS(), FakeSF()
+    out = pipeline.process([hs, sf], LIC, None, dry_run=False, waiting={"salesforce"})
+    assert out["outcome"] == "needs_website" and not hs.companies and len(sf.companies) == 1
+    rec = next(iter(sf.companies.values()))
     assert rec["ra_sync_key"] == "licence:vancouver:26-188530" and rec["ra_analysis_status"] == "needs_website"
     assert rec["name"] == "Makaam Modern Artisan Thai" and rec["city"] == "Vancouver" and "domain" not in rec
     assert "makaam.ca" in rec["description"] and rec["address"] == "650 W 41ST AV"
-    assert pipeline.process(hs, LIC, None, dry_run=False)["outcome"] == "already_in_crm"
+    # on the waiting list: no new search next week, even though HubSpot lacks it
+    monkeypatch.setattr(pipeline, "find_website", lambda *a, **k: (_ for _ in ()).throw(AssertionError("searched")))
+    assert pipeline.process([hs, sf], LIC, None, dry_run=False, waiting={"salesforce"})["outcome"] == "already_in_crm"
+
+
+def test_needs_website_not_stored_without_a_waiting_list_crm(monkeypatch):
+    monkeypatch.setattr(pipeline, "find_website", lambda *a, **k: NO_SITE)
+    hs = FakeHS()
+    assert pipeline.process(hs, LIC, None, dry_run=False, waiting={"salesforce"})["outcome"] == \
+        "needs_website_not_stored"
+    assert not hs.companies
+    assert pipeline.process(hs, LIC, None, dry_run=False, waiting={"hubspot"})["outcome"] == "needs_website"
+
+
+def test_full_crm_is_skipped_not_failed(monkeypatch):
+    monkeypatch.setattr(pipeline, "find_website", lambda *a, **k: {"url": "https://makaam.ca/", "reason": "ok",
+                                                                    "how": "guess", "tried": []})
+    monkeypatch.setattr(pipeline, "analyze_url", lambda url: {**OK, "final_url": url, "input_url": url})
+    hs, sf, full = FullHS(), FakeSF(), set()
+    out = pipeline.process([hs, sf], LIC, None, dry_run=False, full=full, waiting={"salesforce"})
+    assert out["outcome"] == "website_ok" and out["full"] == ["hubspot"] and full == {"hubspot"}
+    assert len(sf.companies) == 1
+    # every CRM it would go to is full: skip before any search
+    monkeypatch.setattr(pipeline, "find_website", lambda *a, **k: (_ for _ in ()).throw(AssertionError("searched")))
+    other = {**LIC, "record_id": "vancouver:26-1"}
+    assert pipeline.process([FullHS()], other, None, dry_run=False, full={"hubspot"})["outcome"] == "crm_full"
+
+
+def test_recheck_creates_found_site_in_the_other_crms(monkeypatch):
+    sf = FakeSF({"7": {"name": "Makaam", "address": "650 W 41ST AV", "city": "Vancouver",
+                       "ra_licence_id": "vancouver:26-188530", "ra_sync_key": "licence:vancouver:26-188530",
+                       "ra_analysis_status": "needs_website", "ra_lane": "new_opening"}})
+    sf.search_companies = lambda groups, props, limit: [{"id": "7", "properties": sf.companies["7"]}]
+    hs = FakeHS()
+    monkeypatch.setattr(pipeline, "find_website", lambda *a, **k: {"url": "https://makaam.ca/", "reason": "ok",
+                                                                    "how": "search", "tried": []})
+    analyze = lambda url: {**OK, "final_url": url, "input_url": url}
+    counts = pipeline.run_recheck(sf, lambda: None, None, None, 28, 10, False, analyze, {}, [hs], set())
+    assert counts == {"found_by_search_ok": 1} and sf.companies["7"]["ra_analysis_status"] == "ok"
+    rec = next(iter(hs.companies.values()))
+    assert rec["ra_sync_key"] == "licence:vancouver:26-188530" and rec["domain"] == "makaam.ca"
+    assert rec["address"] == "650 W 41ST AV" and rec["ra_lane"] == "new_opening" and rec["city"] == "Vancouver"
 
 
 def test_pipeline_analyses_a_confirmed_site(monkeypatch):
