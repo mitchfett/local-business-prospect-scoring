@@ -45,6 +45,7 @@ from ..licences.new_openings import UNDATED, candidates, established, load_basel
 from ..licences.run import run as fetch_licences
 from .domains import CITY_LABEL, find_website
 from .crm import CRM, CRMError, calls_text, is_full, open_all, waiting_names
+from .search import SearchUnavailable
 from .sync import analyze_url, log_conn, upsert
 
 DATED_CITIES = ["vancouver", "coquitlam", "new_westminster", "port_moody", "maple_ridge", "calgary", "edmonton",
@@ -252,7 +253,11 @@ def run_recheck(hs: CRM, make_fetch, search, judge, days: int, limit: int, dry_r
             counts["skipped_chain"] = counts.get("skipped_chain", 0) + 1
             continue
         if lic not in found:
-            found[lic] = find_website(p["name"], lic.split(":")[0], p.get("address"), make_fetch(), search, judge)
+            try:
+                found[lic] = find_website(p["name"], lic.split(":")[0], p.get("address"), make_fetch(), search, judge)
+            except SearchUnavailable:          # not stamped as checked, so it stays due for the next run
+                counts["search_unavailable"] = counts.get("search_unavailable", 0) + 1
+                continue
         site = dict(found[lic])
         try:
             if site["url"]:
@@ -368,6 +373,8 @@ def main(argv=None) -> int:
         at = datetime.now(timezone.utc).isoformat(timespec="seconds")
         try:
             res = process(crms, r, new_fetch(), a.dry_run, search, judge, full)
+        except SearchUnavailable as e:         # nothing recorded; the licence is tried again next run
+            res = {"licence": r["record_id"], "outcome": "search_unavailable", "error": str(e)}
         except (CRMError, ValueError) as e:
             res = {"licence": r["record_id"], "outcome": "failed", "error": str(e)}
         counts[res["outcome"]] = counts.get(res["outcome"], 0) + 1
@@ -382,7 +389,7 @@ def main(argv=None) -> int:
         log.commit()
     rc = recheck_all() if search else {}
     bc, writer = {}, None
-    if judge and not a.no_briefs:      # same key as the judge; briefs for companies scored this run or due again
+    if judge and not a.no_briefs and not search.out_of_credit:      # same key as the judge; briefs for companies scored this run or due again
         from ..brief.run import BRIEF_DAYS, BriefWriter, MemoWriter, pack, run_briefs
         writer = BriefWriter(pack("restaurant"))
         once, searched = MemoWriter(writer), memo(search) if search else None    # one brief per company per run
@@ -394,6 +401,9 @@ def main(argv=None) -> int:
     for name in sorted(full):
         print(f"WARNING: {name} is at its record limit; new records were not created there this run. "
               "Archive records or raise the limit (not counted as a failure).")
+    if counts.get("search_unavailable") or rc.get("search_unavailable"):
+        print("WARNING: web search was unavailable for some licences (check the Brave credit balance). "
+              "They were left for the next run (not counted as a failure).")
     return 1 if counts.get("failed") or rc.get("failed") or bc.get("failed") else 0
 
 

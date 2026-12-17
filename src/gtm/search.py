@@ -38,6 +38,11 @@ NOT_OWN_SITE = re.compile(
     r"(^|\.)(order\.online|corner\.inc)$", re.I)
 
 
+class SearchUnavailable(RuntimeError):
+    """The search service can't answer now (credit used up, outage). Not the same as "no results": callers must
+    leave the business for a later run instead of recording that it has no website."""
+
+
 class BraveSearch:
     def __init__(self, key: str | None = None, session: requests.Session | None = None, min_interval: float = 1.1):
         self.key = key or os.environ.get("BRAVE_API_KEY")
@@ -45,20 +50,30 @@ class BraveSearch:
             raise RuntimeError("BRAVE_API_KEY is not set")
         self.s = session or requests.Session()
         self.min_interval, self._last, self.calls = min_interval, 0.0, 0
+        self.out_of_credit = False
 
     def __call__(self, query: str, count: int = 10) -> list[dict]:
+        if self.out_of_credit:
+            raise SearchUnavailable("Brave search credit is used up")
         for attempt in range(3):
             wait = self._last + self.min_interval - time.monotonic()
             if wait > 0:
                 time.sleep(wait)
             self._last = time.monotonic()
             self.calls += 1
-            r = self.s.get(BRAVE, params={"q": query, "count": count, "country": "CA"}, timeout=20,
-                           headers={"X-Subscription-Token": self.key, "Accept": "application/json"})
+            try:
+                r = self.s.get(BRAVE, params={"q": query, "count": count, "country": "CA"}, timeout=20,
+                               headers={"X-Subscription-Token": self.key, "Accept": "application/json"})
+            except requests.RequestException as e:
+                raise SearchUnavailable(f"Brave search failed: {type(e).__name__}") from e
+            if r.status_code == 402:
+                self.out_of_credit = True
+                raise SearchUnavailable("Brave search credit is used up")
             if r.status_code == 429 and attempt < 2:
                 time.sleep(2 ** attempt)
                 continue
-            r.raise_for_status()
+            if r.status_code != 200:
+                raise SearchUnavailable(f"Brave search answered {r.status_code}")
             break
         return [{"url": x["url"], "title": TAG.sub("", x.get("title") or ""),
                  "snippet": TAG.sub("", x.get("description") or ""), "age": x.get("page_age") or x.get("age")}

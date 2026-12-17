@@ -22,6 +22,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 from ..common.config import ROOT, load_yaml
+from ..gtm.search import SearchUnavailable
 from ..gtm.domains import CITY_LABEL
 from ..gtm.crm import CRM, CRMError, calls_text, open_all
 from . import restaurant, saas
@@ -115,6 +116,8 @@ def run_briefs(hs: CRM, writer, make_fetch, search, analyze, days: int, limit: i
                 key = "no_brief" if brief is None else f"written_{deliver(hs, c['id'], brief, fs, 'restaurant', dry_run)}"
                 if brief is not None and dry_run:
                     print(to_text(brief, fs, "restaurant"), "\n")
+        except SearchUnavailable:              # stays due, so the next run writes it with its press and job facts
+            key = "search_unavailable"
         except (CRMError, ValueError) as e:
             key = "failed"
             print(f"  brief {p['name'][:32]:<32} failed: {str(e)[:200]}")

@@ -119,6 +119,9 @@ def text_matches(flat: str, name: str, city: str, address: str | None) -> tuple[
         return False, "name not on page"
     if address_on_page(flat, address):
         return True, "name + address"
+    street_words = set(ascii_words(address or "")) | {"st", "street", "ave", "avenue", "rd", "road", "dr", "drive"}
+    if set(distinctive(name)) <= street_words:  # 'Homer St Cafe' at 898 Homer St: the name is mostly the street
+        return False, "name is the street name, address not on page"
     if len(distinctive(name)) == 1:             # 'The News Cafe': "news" + "vancouver" is also any news site
         words = [w for w in ascii_words(name) if w not in ("the", "inc", "ltd", "limited", "corp")]
         if not re.search(r"\b" + r"\W+".join(map(re.escape, words)) + r"\b", flat):

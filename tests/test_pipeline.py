@@ -284,3 +284,35 @@ def test_one_word_name_needs_the_full_name_or_the_address():
     assert not domains.page_matches(blog, "The News Cafe", "vancouver", "855 BURRARD ST")[0]
     assert domains.page_matches("<h1>News Cafe</h1> Vancouver", "The News Cafe", "vancouver", "855 BURRARD ST")[0]
     assert domains.page_matches("<h1>Nuba</h1> 3116 West Broadway", "Nuba Cafe", "vancouver", "3116 W BROADWAY")[0]
+
+
+def test_search_credit_exhausted_is_not_read_as_no_results():
+    import pytest
+    from src.gtm.search import BraveSearch, SearchUnavailable
+    calls = []
+    s = BraveSearch("k", SimpleNamespace(get=lambda *a, **k: calls.append(1) or SimpleNamespace(status_code=402)), 0)
+    for _ in range(2):
+        with pytest.raises(SearchUnavailable):
+            s("cafe")
+    assert s.out_of_credit and len(calls) == 1                         # doesn't keep asking
+
+
+def test_recheck_survives_search_outage_and_leaves_the_record_due(monkeypatch):
+    from src.gtm.search import SearchUnavailable
+    hs = FakeHS({"1": {"name": "Makaam", "ra_licence_id": LIC["record_id"], "ra_sync_key": "licence:x",
+                       "ra_analysis_status": "needs_website"}})
+    before = dict(hs.companies["1"])
+    monkeypatch.setattr(hs, "search_companies", lambda *a: [{"id": "1", "properties": before}])
+
+    def down(*a, **k):
+        raise SearchUnavailable("no credit")
+    monkeypatch.setattr(pipeline, "find_website", down)
+    assert pipeline.run_recheck(hs, lambda: None, None, None, 7, 10, False) == {"search_unavailable": 1}
+    assert hs.companies["1"] == before
+
+
+def test_name_made_of_the_street_needs_the_address():
+    page = "<h1>Homer</h1><p>Learning app. Homer St. Vancouver office.</p>"
+    assert not domains.page_matches(page, "Homer St Cafe and Bar", "vancouver", "898 HOMER ST")[0]
+    assert domains.page_matches("<h1>Homer St Cafe</h1> 898 Homer Street", "Homer St Cafe and Bar", "vancouver",
+                                "898 HOMER ST")[0]
