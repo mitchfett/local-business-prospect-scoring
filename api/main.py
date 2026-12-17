@@ -21,11 +21,10 @@ from concurrent.futures import ThreadPoolExecutor, TimeoutError as FutureTimeout
 
 from fastapi import Depends, FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field
-from requests.adapters import Retry
 
 from src.common.config import load_yaml
 from src.common.netguard import GuardedAdapter, UnsafeURL, check_url
-from src.live.analyze import LiveSession, Report, analyze, normalise_url
+from src.live.analyze import LiveSession, Report, analyze, live_retry, normalise_url
 from src.live.score import live_score
 
 HARD_LIMIT_S = float(os.environ.get("ANALYZE_HARD_LIMIT_S", 45))
@@ -44,10 +43,9 @@ _calls_lock = threading.Lock()
 class GuardedSession(LiveSession):
     """LiveSession whose every request and redirect hop must go to a public host."""
 
-    def __init__(self):
-        super().__init__()
-        retry = Retry(total=1, connect=1, read=0, backoff_factor=0.5, status_forcelist=(429, 502, 503, 504),
-                      allowed_methods=("GET",))
+    def __init__(self, **kw):
+        super().__init__(**kw)
+        retry = live_retry()
         self.mount("https://", GuardedAdapter(max_retries=retry))
         self.mount("http://", GuardedAdapter(max_retries=retry))
 

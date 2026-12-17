@@ -23,7 +23,8 @@ def test_page_match_needs_name_and_place():
         (False, "name found but not city or street")
     assert not domains.page_matches("<h1>Thai food Vancouver</h1>", "Makaam Modern Artisan Thai", "vancouver", None)[0]
     street_only = "<h1>Makaam Modern</h1><p>650 W 41st Ave</p>"
-    assert domains.page_matches(street_only, "Makaam Modern Artisan Thai", "vancouver", "650 W 41ST AV")[0] is False
+    assert domains.page_matches(street_only, "Makaam Modern Artisan Thai", "vancouver", "650 W 41ST AV") == (True, "name + address")
+    assert not domains.page_matches(street_only, "Makaam Modern Artisan Thai", "vancouver", "652 W 41ST AV")[0]
     street_word = "<h1>Makaam Modern</h1><p>We moved to Robson Street</p>"
     assert domains.page_matches(street_word, "Makaam Modern Artisan Thai", "vancouver", "1510 ROBSON ST")[0]
 
@@ -156,6 +157,62 @@ def test_search_accepts_one_match_with_name_in_domain(monkeypatch):
     assert not any("yelp" in d for d, _ in out["tried"])               # listing sites skipped without a fetch
 
 
+def test_address_on_page_handles_directions_and_units():
+    f = domains.address_on_page
+    assert f("find us at 2904 west broadway, kitsilano", "2904 W BROADWAY")
+    assert f("unit 2 - 498 sw marine dr", "498 SW MARINE DRIVE") and f("1005 granville st", "101-1005 GRANVILLE ST")
+    assert not f("12904 west broadway", "2904 W BROADWAY") and not f("2904 main st", "2904 W BROADWAY")
+    assert f("4460 west 10 ave", "4460 W 10TH AV") and not f("4460 west 100 ave", "4460 W 10TH AV")
+    assert not f("anything", None) and not f("anything", "")
+
+
+def test_multi_location_site_matches_on_its_locations_page(monkeypatch):
+    monkeypatch.setattr(domains, "resolves", lambda d: d == "hulapoke.ca")
+    pages = {"https://hulapoke.ca/": '<h1>Hula Poke</h1><a href="/about">About</a><a href="/locations">Locations</a>',
+             "https://hulapoke.ca/locations": "<p>1076 Mainland Street</p>"}
+    fetch = lambda url: ((SimpleNamespace(text=pages[url], url=url), "ok") if url in pages else (None, "http_404"))
+    out = domains.find_website("Hula Poke", "vancouver", "1076 MAINLAND ST", fetch)
+    assert out["url"] == "https://hulapoke.ca/" and out["how"] == "guess" and "address" in out["reason"]
+    assert domains.find_website("Hula Poke", "vancouver", "9 OAK ST", fetch)["url"] is None
+
+
+def test_logo_only_site_needs_the_exact_address(monkeypatch):
+    page = "<img src=logo.png><p>1733 Commercial Dr, Vancouver</p>"
+    fetch, search = search_setup(monkeypatch, ["https://belli.pizza/"], {"https://belli.pizza/": page})
+    assert domains.find_website("Belli Pizza", "vancouver", "1733 COMMERCIAL DRIVE", fetch, search)["url"] == \
+        "https://belli.pizza/"
+    assert domains.find_website("Belli Pizza", "vancouver", "1500 COMMERCIAL DRIVE", fetch, search)["url"] is None
+
+
+def test_different_spelling_at_the_same_address_goes_to_the_judge(monkeypatch):
+    page = "<h1>Vennie's Subs</h1><p>1692 Venables St, Vancouver</p>"
+    fetch, search = search_setup(monkeypatch, ["https://vennies.ca/"], {"https://vennies.ca/": page})
+    args = ("Vinnie's Sub Shop", "vancouver", "1692 VENABLES ST", fetch, search)
+    assert domains.find_website(*args)["url"] is None                     # never accepted by rule
+    seen = []
+
+    def judge(name, place, address, cands):
+        seen.extend(cands)
+        return {"domain": "vennies.ca", "confidence": "high", "reason": "spelling variant"}
+    assert domains.find_website(*args, judge)["how"] == "search+claude"
+    assert "1692 Venables" in seen[0]["address_excerpt"]
+
+
+def test_directory_subdomain_does_not_count_as_the_business_domain():
+    assert not domains.name_in_domain("lovelarte.some-directory.com", "Lovelarte Coffee")
+    assert domains.name_in_domain("order.chaiwagon.com", "Chai Wagon")
+    from src.gtm.search import NOT_OWN_SITE
+    assert NOT_OWN_SITE.search("order.online") and not NOT_OWN_SITE.search("order.chaiwagon.com")
+
+
+def test_live_retry_never_waits_for_retry_after():
+    from src.live.analyze import LiveSession, live_retry
+    assert live_retry().respect_retry_after_header is False
+    from api.main import GuardedSession
+    for s in (LiveSession(), GuardedSession()):
+        assert s.get_adapter("https://x.ca").max_retries.respect_retry_after_header is False
+
+
 def test_search_without_judge_leaves_unclear_cases(monkeypatch):
     fetch, search = search_setup(monkeypatch, ["https://thaifoodblog.ca/new-spots"],
                                  {"https://thaifoodblog.ca/": NEWS})
@@ -213,3 +270,17 @@ def test_lookback_comes_from_flag_then_setting_then_default(monkeypatch):
         monkeypatch.setenv("LOOKBACK_DAYS", bad)
         with pytest.raises(ValueError):
             pipeline.lookback_days()
+
+
+def test_domain_redirecting_to_social_is_not_a_website(monkeypatch):
+    monkeypatch.setattr(domains, "resolves", lambda d: d == "lovelarte.ca")
+    page = SimpleNamespace(text="<h1>Lovelarte</h1> 345 Robson St, Vancouver", url="https://www.instagram.com/lovelarte/")
+    out = domains.find_website("Lovelarte Coffee", "vancouver", "345 ROBSON ST", lambda url: (page, "ok"))
+    assert out["url"] is None and any("redirects to instagram" in w for _, w in out["tried"])
+
+
+def test_one_word_name_needs_the_full_name_or_the_address():
+    blog = "<h1>Daily news hub</h1><p>Vancouver news and opinion</p>"
+    assert not domains.page_matches(blog, "The News Cafe", "vancouver", "855 BURRARD ST")[0]
+    assert domains.page_matches("<h1>News Cafe</h1> Vancouver", "The News Cafe", "vancouver", "855 BURRARD ST")[0]
+    assert domains.page_matches("<h1>Nuba</h1> 3116 West Broadway", "Nuba Cafe", "vancouver", "3116 W BROADWAY")[0]

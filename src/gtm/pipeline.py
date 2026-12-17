@@ -226,10 +226,11 @@ def recheck_filters(days: int) -> list:
 
 
 def new_fetch():
-    """A fresh guarded fetcher. Each one carries the live app's 35-second time budget, so every licence gets its
-    own: sharing one across a run made every check after the first half-minute time out."""
+    """A fresh guarded fetcher per licence (a shared one would run out of time budget after the first few). The
+    budget is larger than the live app's 35 seconds and each request shorter: nobody is waiting on the page, and
+    one or two dead guessed domains used to use up the time meant for the search results."""
     from api.main import GuardedSession
-    return SiteCollector(GuardedSession(), {}).fetch
+    return SiteCollector(GuardedSession(budget=90.0, per_request=6.0), {}).fetch
 
 
 def run_recheck(hs: CRM, make_fetch, search, judge, days: int, limit: int, dry_run: bool, analyze=None,

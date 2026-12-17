@@ -153,14 +153,20 @@ def pagespeed(url: str, key: str | None) -> int | None:
     return round(score * 100) if score is not None else None
 
 
+def live_retry() -> Retry:
+    """One quick retry. Retry-After is not honoured by waiting: urllib3 would sleep for as long as the server asks
+    (one parked domain asked for minutes), outside our time budget. A 429 is returned as is, not retried."""
+    return Retry(total=1, connect=1, read=0, backoff_factor=0.5, status_forcelist=(502, 503, 504),
+                 allowed_methods=("GET",), respect_retry_after_header=False)
+
+
 class LiveSession(PoliteSession):
     """For interactive use: short timeouts, one retry, and a total time budget. A site that hangs (some do for
     cloud-hosted requests) fails in seconds instead of minutes; pages after the budget are skipped."""
 
     def __init__(self, budget: float = 35.0, per_request: float = 8.0):
         super().__init__(min_interval=0.5)
-        retry = Retry(total=1, connect=1, read=0, backoff_factor=0.5, status_forcelist=(429, 502, 503, 504),
-                      allowed_methods=("GET",))
+        retry = live_retry()
         self.mount("https://", HTTPAdapter(max_retries=retry))
         self.mount("http://", HTTPAdapter(max_retries=retry))
         self.deadline = time.monotonic() + budget
